@@ -1,0 +1,10 @@
+# Only what the Dockerfile copies. Everything else, .env included, stays out.
+*
+!backend/requirements.txt
+!backend/app
+!frontend
+**/node_modules
+**/dist
+**/__pycache__
+**/.env
+**/.env.*
