@@ -31,6 +31,7 @@ def test_row_and_house_counts(messy: CleanFile) -> None:
     assert report.rows == 187
     assert report.rejected == 0
     assert report.merged == 67
+    assert report.waiting == 0
     assert report.houses == 120
     assert (report.complete, report.gaps, report.review) == (68, 37, 15)
 
@@ -185,7 +186,9 @@ def odd_rows() -> list[dict[str, str]]:
 
 def assert_totals_add_up(file: CleanFile) -> None:
     report = file.report
-    assert report.rows == report.houses + report.merged + report.rejected
+    assert report.rows == (
+        report.houses + report.merged + report.waiting + report.rejected
+    )
     assert report.houses == report.complete + report.gaps + report.review
     assert report.houses == len(file.houses)
     assert report.rejected == len(file.rejected)
@@ -198,7 +201,8 @@ def assert_totals_add_up(file: CleanFile) -> None:
 def test_totals_of_a_mixed_file() -> None:
     file = run(odd_rows())
     report = file.report
-    assert (report.rows, report.houses, report.merged, report.rejected) == (9, 5, 2, 2)
+    assert (report.rows, report.houses, report.rejected) == (9, 5, 2)
+    assert (report.merged, report.waiting) == (1, 1)
     assert (report.complete, report.gaps, report.review) == (2, 1, 2)
     assert report.same_house_questions == 1
     assert report.unrecognised_cities == 1
@@ -215,6 +219,18 @@ def test_totals_of_random_parts(seed: int) -> None:
     rows = [*read_file("messy-properties.csv"), *odd_rows()]
     picker = random.Random(seed)
     assert_totals_add_up(run(picker.sample(rows, picker.randint(1, len(rows)))))
+
+
+def test_every_extra_row_waits_when_it_may_be_another_house() -> None:
+    years = ["1995", "2019", "1995"]
+    report = run([{**GOOD_ROW, "year_built": year} for year in years]).report
+    # Two rows agree on 1995, but nothing is merged until a person answers.
+    assert (report.houses, report.merged, report.waiting) == (1, 0, 2)
+
+
+def test_rows_with_a_price_question_are_still_merged() -> None:
+    report = run([GOOD_ROW, {**GOOD_ROW, "list_price": "210000"}]).report
+    assert (report.houses, report.merged, report.waiting) == (1, 1, 0)
 
 
 # Status and missing fields
@@ -324,7 +340,7 @@ def test_nothing_usable_gives_zeros(rows: list[dict[str, str]]) -> None:
     report = file.report
     assert report.rows == report.rejected == len(rows)
     assert file.houses == ()
-    assert (report.houses, report.merged) == (0, 0)
+    assert (report.houses, report.merged, report.waiting) == (0, 0, 0)
     assert (report.complete, report.gaps, report.review) == (0, 0, 0)
     assert set(report.problems_before.values()) == {0}
     assert set(report.problems_after.values()) == {0}

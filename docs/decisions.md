@@ -106,6 +106,18 @@ Added in step 2.3:
 **15. Importing the same file again is allowed, but known rows are skipped.** The report says "0 new, 187 already known". Rows are compared by their tidied contents, not `record_id`.
 - Why: one mechanism covers double clicks, refreshes and re-saved copies. Another partner's file could also start at R0001.
 - Turned down: refusing the file, or replacing the first import.
+- Added before step 3.1:
+  - **What is compared:** each row's text after tidying format, city spelling and source name. `record_id` and `id` are left out. The listed date stays as written.
+  - Why not the final cleaned values: R0018, R0040, R0089 and R0140 have future dates, which are blank today and real dates later. The same file uploaded a year later would have given 4 new rows.
+  - **Impossible values stay in,** as the number that was written. A price of $12 and one of $1,200 are different rows, even though neither is usable. `$12` and `12.0` are the same.
+  - **Totals:** rows = new houses + merged + waiting + rejected + known. A row repeated in the same file is known from its second copy on, and only the first copy is saved. The report shows the known count.
+  - **Waiting** means a row that may belong to another house, until a person answers "Is this the same house?" (decision 2). It isn't called merged, because nobody has decided that. The phase 2 rules count it, so "merged" has one definition.
+  - **Why U09 and U10 differ between tables:** in the unseen test file, one address has a house built in 1995 (U09) and in 2019 (U10). In `raw_rows` both are waiting, because neither row's values are used yet. In `imports` only U10 is waiting, because U09 is already counted as the new house, and each row is counted once: 14 = 9 + 2 + 1 + 2 + 0.
+  - **Clean on arrival leaves out known rows,** so a repeat upload can't change a source's score. With no new rows, the report says "no new rows", not 0%.
+  - **A repeat upload is listed in past imports** with its time and counts. It adds no rows, houses, reviews or history.
+  - **History saves every real change,** including format fixes: 482 lines for the challenge file, saved in one batch to keep the import under 5 seconds. The house page groups the format fixes together, so the important changes come first (step 4.6).
+  - **Limit, Excel:** opening the CSV in Excel and saving it can rewrite the dates. Those rows then count as new. They still join their houses, so no house is duplicated.
+  - **Limit, rule changes:** adding a city spelling or source name later can make rows saved before the change count as new.
 
 **16. When a later file has a new value for a known house, only values not already ruled out go to review.** The saved price stays in place, and in the export, until someone decides.
 - Why: real price cuts get through, and nobody is asked the same question twice.

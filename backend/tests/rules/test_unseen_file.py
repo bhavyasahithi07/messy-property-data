@@ -54,7 +54,9 @@ def test_rows_become_the_expected_houses(
 def test_totals(unseen: CleanFile) -> None:
     report = unseen.report
     assert report.blank_rows == 1
-    assert (report.rows, report.houses, report.merged, report.rejected) == (14, 9, 3, 2)
+    assert (report.rows, report.houses, report.rejected) == (14, 9, 2)
+    # U02 and U04 are merged. U10 may be another house, so it only waits.
+    assert (report.merged, report.waiting) == (2, 1)
     assert (report.complete, report.gaps, report.review) == (5, 1, 3)
     # Austin twice, Miami, Springfield twice and Cañon City twice.
     assert report.unrecognised_cities == 7

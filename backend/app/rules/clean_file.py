@@ -43,6 +43,8 @@ class Report:
     rows: int
     rejected: int
     merged: int
+    # Rows that may be another house. Nobody has said they are merged yet.
+    waiting: int
     houses: int
     complete: int
     gaps: int
@@ -99,11 +101,15 @@ def make_report(
 ) -> Report:
     statuses = Counter(house.status for house in houses)
     by_source = count_clean(accepted, rejected)
+    undecided = [house for house in houses if may_be_two_houses(house)]
+    # One row stands for the house itself, so only the others are waiting.
+    waiting = sum(len(house.rows) - 1 for house in undecided)
     return Report(
         blank_rows=blank_rows,
         rows=len(accepted) + len(rejected),
         rejected=len(rejected),
-        merged=len(accepted) - len(houses),
+        merged=len(accepted) - len(houses) - waiting,
+        waiting=waiting,
         houses=len(houses),
         complete=statuses[Status.COMPLETE],
         gaps=statuses[Status.GAPS],
@@ -117,11 +123,7 @@ def make_report(
             for field in QUALITY_FIELDS
         },
         conflicts=count_conflicts(houses),
-        same_house_questions=sum(
-            review.question == Question.SAME_HOUSE
-            for house in houses
-            for review in house.reviews
-        ),
+        same_house_questions=len(undecided),
         clean_on_arrival=SourceCount(
             clean=sum(count.clean for count in by_source.values()),
             rows=sum(count.rows for count in by_source.values()),
@@ -131,6 +133,10 @@ def make_report(
         future_dates=sum(row.cells[Field.LISTED_DATE].is_future for row in accepted),
         unrecognised_cities=sum(not row.city.recognised for row in accepted),
     )
+
+
+def may_be_two_houses(house: House) -> bool:
+    return any(review.question == Question.SAME_HOUSE for review in house.reviews)
 
 
 def is_bad(cell: Cell) -> bool:
