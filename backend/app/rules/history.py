@@ -62,18 +62,22 @@ def fix_reason(rule: FixRule, row: CleanRow, column: str) -> str:
 
 def house_history(house: House) -> list[HistoryLine]:
     return [
-        HistoryLine(
-            field=value.field,
-            from_value=unused_values(value),
-            to_value=final_text(value),
-            rule=value.rule,
-            reason=value.reason,
-            row_number=source_row(value),
-        )
+        history_line(value)
         for value in house.history
         if value.rule != Rule.WAITING
         and any(cell_text(cell) != final_text(value) for cell in value.cells)
     ]
+
+
+def history_line(value: MergedValue) -> HistoryLine:
+    return HistoryLine(
+        field=value.field,
+        from_value=unused_values(value),
+        to_value=final_text(value),
+        rule=value.rule,
+        reason=value.reason,
+        row_number=source_row(value),
+    )
 
 
 def unused_values(value: MergedValue) -> str | None:

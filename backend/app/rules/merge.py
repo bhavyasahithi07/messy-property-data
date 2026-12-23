@@ -55,6 +55,8 @@ class Rule(StrEnum):
     ZIPS_DIFFER = "ZIPs differ, left blank"
     NO_VALUE = "no usable value"
     WAITING = "waiting for a person"
+    FILLED_LATER = "filled by a later file"
+    CLOSED_LATER = "review closed by a later file"
 
 
 class Question(StrEnum):
@@ -313,6 +315,10 @@ def tie_break(field: Field, best: Origin, rivals: list[Origin]) -> tuple[Rule, s
 
 def fine(cells: Iterable[Cell]) -> list[Cell]:
     return [cell for cell in cells if cell.level == Level.FINE]
+
+
+def is_bad(cell: Cell) -> bool:
+    return cell.level in (Level.MISSING, Level.IMPOSSIBLE)
 
 
 def distinct(cells: Iterable[Cell]) -> list[Value]:

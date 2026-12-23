@@ -37,6 +37,7 @@ class ImportDetails(BaseModel):
     clean_by_source: list[SourceClean]
     future_dates: int
     unrecognised_cities: int
+    differs_from_saved: int
 
 
 def make_details(report: Report) -> ImportDetails:
@@ -70,6 +71,7 @@ def make_details(report: Report) -> ImportDetails:
         ],
         future_dates=report.future_dates,
         unrecognised_cities=report.unrecognised_cities,
+        differs_from_saved=report.differs_from_saved,
     )
 
 

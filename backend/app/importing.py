@@ -1,11 +1,11 @@
 """Clean a file and save everything about it, or nothing at all."""
 
-from collections.abc import Mapping, Sequence
+from collections.abc import Iterable, Mapping, Sequence
 from datetime import date
 from http import HTTPStatus
 
 from psycopg.errors import LockNotAvailable
-from sqlalchemy import Connection, Engine, insert, text
+from sqlalchemy import Connection, Engine, insert, select, text
 from sqlalchemy.exc import OperationalError
 
 from app.database import Lock, wait_for_lock
@@ -16,16 +16,17 @@ from app.rules.clean_file import (
     FIRST_ROW_NUMBER,
     CleanFile,
     Report,
-    clean_file,
+    is_blank,
+    match_houses,
     may_be_two_houses,
+    read_file,
 )
-from app.rules.fingerprint import fingerprint
-from app.rules.fixes import as_text
+from app.rules.fingerprint import find_known, fingerprint
 from app.rules.history import HistoryLine, house_history, row_history
-from app.rules.merge import IDENTITY_FIELDS, House
-from app.rules.merge import Review as HouseReview
-from app.rules.rows import Cell, Field
-from app.tables import Change, Import, Property, RawRow, Review, RowResult
+from app.rules.later import new_reviews
+from app.saved_houses import add_houses, load_houses, save_updates
+from app.saved_reviews import RowIds, add_reviews
+from app.tables import Change, Import, RawRow, RowResult
 
 # How long an import waits for the one before it.
 LONGEST_WAIT = "30s"
@@ -33,8 +34,6 @@ LONGEST_WAIT = "30s"
 # The untouched text of each row, by its number in the file.
 type Originals = dict[int, Mapping[str, str]]
 type HouseIds = dict[HouseKey, int]
-# From a row's number in the file to its id in raw_rows.
-type RowIds = dict[int, int]
 
 
 def save_import(
@@ -44,15 +43,29 @@ def save_import(
     import_date: date,
 ) -> int:
     originals = dict(enumerate(rows, start=FIRST_ROW_NUMBER))
+    fingerprints = {
+        number: fingerprint(original)
+        for number, original in originals.items()
+        if not is_blank(original)
+    }
     # Leaving this block by any error undoes everything saved inside it.
     with engine.begin() as connection:
         wait_for_turn(connection)
-        file = clean_file(rows, import_date)
+        saved_rows = load_known(connection, fingerprints.values())
+        read = read_file(rows, import_date, find_known(fingerprints, saved_rows))
+        saved = load_houses(connection, {row.key for row in read.rows})
+        file = match_houses(read, saved.by_address)
+
         import_id = save_counts(connection, file_name, import_date, file.report)
         house_ids = save_houses(connection, file)
-        row_ids = save_raw_rows(connection, import_id, originals, file, house_ids)
+        owners = find_owners(file, house_ids)
+        new_ids = save_raw_rows(
+            connection, import_id, originals, fingerprints, file, owners
+        )
+        row_ids = {**saved.row_ids, **new_ids}
         save_reviews(connection, file, house_ids, row_ids)
-        save_changes(connection, originals, file, house_ids, row_ids)
+        save_updates(connection, file.updates, row_ids)
+        save_changes(connection, originals, file, house_ids, owners, row_ids)
     return import_id
 
 
@@ -72,6 +85,14 @@ def wait_for_turn(connection: Connection) -> None:
         ) from error
 
 
+def load_known(connection: Connection, fingerprints: Iterable[str]) -> set[str]:
+    return set(
+        connection.scalars(
+            select(RawRow.fingerprint).where(RawRow.fingerprint.in_(set(fingerprints)))
+        )
+    )
+
+
 def save_counts(
     connection: Connection, file_name: str, import_date: date, report: Report
 ) -> int:
@@ -83,7 +104,7 @@ def save_counts(
         "rows_merged": report.merged,
         "rows_waiting": report.waiting,
         "rows_rejected": report.rejected,
-        "rows_known": 0,
+        "rows_known": report.known,
         "rows_blank": report.blank_rows,
         "details": make_details(report).model_dump(),
     }
@@ -91,38 +112,49 @@ def save_counts(
 
 
 def save_houses(connection: Connection, file: CleanFile) -> HouseIds:
-    if not file.houses:
-        return {}
-    ids = connection.scalars(
-        insert(Property).returning(Property.id, sort_by_parameter_order=True),
-        [house_values(house) for house in file.houses],
-    )
-    return {house.key: id for house, id in zip(file.houses, ids, strict=True)}
+    return add_houses(connection, file.houses)
 
 
-def house_values(house: House) -> dict[str, object]:
-    return {
-        "street": house.key.street,
-        "unit": house.key.unit,
-        "city": house.key.city,
-        "state": house.key.state,
-        "status": house.status,
-        **{column_name(field): value.value for field, value in house.values.items()},
-    }
-
-
-def column_name(field: Field) -> str:
-    return "listing_status" if field == Field.STATUS else field.value
+def find_owners(file: CleanFile, house_ids: HouseIds) -> dict[int, tuple[int, str]]:
+    """The house of each accepted row, and whether the row is used or waiting."""
+    undecided = {house.key for house in file.houses if may_be_two_houses(house)}
+    owners: dict[int, tuple[int, str]] = {}
+    for row in file.rows:
+        if row.key in house_ids:
+            result = RowResult.WAITING if row.key in undecided else RowResult.USED
+            owners[row.origin.number] = house_ids[row.key], result
+    for update in file.updates:
+        for row in update.placement.used:
+            owners[row.origin.number] = update.house.id, RowResult.USED
+        for row in update.placement.waiting:
+            owners[row.origin.number] = update.house.id, RowResult.WAITING
+    return owners
 
 
 def save_raw_rows(
     connection: Connection,
     import_id: int,
     originals: Originals,
+    fingerprints: dict[int, str],
     file: CleanFile,
-    house_ids: HouseIds,
+    owners: dict[int, tuple[int, str]],
 ) -> RowIds:
-    results = row_results(file, house_ids)
+    results: dict[int, dict[str, str | int | None]] = {}
+    for row in file.rows:
+        house_id, result = owners[row.origin.number]
+        results[row.origin.number] = {
+            "name": row.origin.name,
+            "result": result,
+            "reason": None,
+            "property_id": house_id,
+        }
+    for refused in file.rejected:
+        results[refused.number] = {
+            "name": refused.name,
+            "result": RowResult.REJECTED,
+            "reason": ". ".join(refused.reasons),
+            "property_id": None,
+        }
     if not results:
         return {}
     ids = connection.scalars(
@@ -132,7 +164,7 @@ def save_raw_rows(
                 "import_id": import_id,
                 "row_number": number,
                 "original": dict(originals[number]),
-                "fingerprint": fingerprint(originals[number]),
+                "fingerprint": fingerprints[number],
                 **result,
             }
             for number, result in results.items()
@@ -141,76 +173,15 @@ def save_raw_rows(
     return dict(zip(results, ids, strict=True))
 
 
-def row_results(
-    file: CleanFile, house_ids: HouseIds
-) -> dict[int, dict[str, str | int | None]]:
-    """What happened to each row, by its number in the file."""
-    undecided = {house.key for house in file.houses if may_be_two_houses(house)}
-    results: dict[int, dict[str, str | int | None]] = {}
-    for row in file.rows:
-        results[row.origin.number] = {
-            "name": row.origin.name,
-            "result": RowResult.WAITING if row.key in undecided else RowResult.USED,
-            "reason": None,
-            "property_id": house_ids[row.key],
-        }
-    for refused in file.rejected:
-        results[refused.number] = {
-            "name": refused.name,
-            "result": RowResult.REJECTED,
-            "reason": ". ".join(refused.reasons),
-            "property_id": None,
-        }
-    return results
-
-
 def save_reviews(
     connection: Connection, file: CleanFile, house_ids: HouseIds, row_ids: RowIds
 ) -> None:
-    values = [
-        {
-            "property_id": house_ids[house.key],
-            "question": review.question,
-            "field": review.field,
-            "reason": review.reason,
-            "options": review_options(house, review, row_ids),
-            "suggested_value": (
-                as_text(review.suggestion.value) if review.suggestion else None
-            ),
-            "suggestion_reason": (
-                review.suggestion.reason if review.suggestion else None
-            ),
-        }
+    reviews = [
+        (house_ids[house.key], review)
         for house in file.houses
-        for review in house.reviews
+        for review in new_reviews(house)
     ]
-    if values:
-        connection.execute(insert(Review), values)
-
-
-def review_options(
-    house: House, review: HouseReview, row_ids: RowIds
-) -> list[dict[str, object]]:
-    """Every row's value. To compare buildings, all that could tell them apart."""
-    fields = [review.field] if review.field else IDENTITY_FIELDS
-    return [
-        review_option(field, cell, row_ids)
-        for field in fields
-        for cell in house.values[field].cells
-    ]
-
-
-def review_option(field: Field, cell: Cell, row_ids: RowIds) -> dict[str, object]:
-    return {
-        "raw_row_id": row_ids[cell.origin.number],
-        "name": cell.origin.name,
-        "source": cell.origin.source,
-        "field": field,
-        "original": cell.original,
-        "value": None if cell.value is None else as_text(cell.value),
-        "level": cell.level,
-        "reason": cell.reason,
-    }
+    add_reviews(connection, reviews, row_ids)
 
 
 def save_changes(
@@ -218,19 +189,21 @@ def save_changes(
     originals: Originals,
     file: CleanFile,
     house_ids: HouseIds,
+    owners: dict[int, tuple[int, str]],
     row_ids: RowIds,
 ) -> None:
-    lines: list[tuple[HouseKey, HistoryLine]] = [
-        (row.key, line)
-        for row in file.rows
-        for line in row_history(originals[row.origin.number], row)
-    ]
-    lines += [
-        (house.key, line) for house in file.houses for line in house_history(house)
-    ]
+    lines: list[tuple[int, HistoryLine]] = []
+    for row in file.rows:
+        house_id, _ = owners[row.origin.number]
+        fixes = row_history(originals[row.origin.number], row)
+        lines += [(house_id, line) for line in fixes]
+    for house in file.houses:
+        lines += [(house_ids[house.key], line) for line in house_history(house)]
+    for update in file.updates:
+        lines += [(update.house.id, line) for line in update.history]
     values = [
         {
-            "property_id": house_ids[key],
+            "property_id": house_id,
             "raw_row_id": row_ids[line.row_number] if line.row_number else None,
             "field": line.field,
             "from_value": line.from_value,
@@ -238,7 +211,7 @@ def save_changes(
             "rule": line.rule,
             "reason": line.reason,
         }
-        for key, line in lines
+        for house_id, line in lines
     ]
     if values:
         connection.execute(insert(Change), values)

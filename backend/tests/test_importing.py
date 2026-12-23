@@ -1,11 +1,10 @@
-import csv
 from collections.abc import Callable, Iterator
 from contextlib import contextmanager
 from datetime import date
 from decimal import Decimal
-from pathlib import Path
 
 import pytest
+from helpers import IMPORT_DATE, read_file
 from sqlalchemy import Connection, Engine, event, func, select, text
 from sqlalchemy.exc import SQLAlchemyError
 
@@ -16,17 +15,9 @@ from app.importing import save_import
 from app.rules.merge import Question
 from app.tables import Base, Change, Import, Property, RawRow, Review
 
-IMPORT_DATE = date(2026, 12, 23)
-DATA = Path(__file__).parent / "data"
-
-
-def read(name: str) -> list[dict[str, str]]:
-    with (DATA / name).open(encoding="utf-8", newline="") as file:
-        return list(csv.DictReader(file))
-
 
 def import_file(engine: Engine, name: str) -> int:
-    return save_import(engine, name, read(name), IMPORT_DATE)
+    return save_import(engine, name, read_file(name), IMPORT_DATE)
 
 
 def count_rows(engine: Engine) -> dict[str, int]:
@@ -172,7 +163,7 @@ def test_waiting_and_rejected_rows_are_saved(database: Engine) -> None:
 
 
 def test_a_file_with_only_rejected_rows_is_saved(database: Engine) -> None:
-    rows = [{**read("unseen.csv")[0], "address": ""}]
+    rows = [{**read_file("unseen.csv")[0], "address": ""}]
     save_import(database, "small.csv", rows, IMPORT_DATE)
     assert count_rows(database) == {
         "imports": 1,
@@ -196,7 +187,8 @@ def lose_connection(connection: Connection, *_: object) -> None:
 
 @pytest.mark.parametrize("failure", [crash, lose_connection])
 @pytest.mark.parametrize(
-    "step", ["save_houses", "save_raw_rows", "save_reviews", "save_changes"]
+    "step",
+    ["save_houses", "save_raw_rows", "save_reviews", "save_updates", "save_changes"],
 )
 def test_an_error_halfway_saves_nothing(
     database: Engine,

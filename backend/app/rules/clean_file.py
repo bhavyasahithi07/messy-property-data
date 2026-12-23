@@ -1,13 +1,14 @@
 """Run every rule over a whole file and count the results."""
 
 from collections import Counter, defaultdict
-from collections.abc import Iterable, Mapping, Sequence
+from collections.abc import Container, Iterable, Mapping, Sequence
 from dataclasses import dataclass
 from datetime import date
 
+from app.rules.address import HouseKey
 from app.rules.dates import learn_orders
 from app.rules.fixes import Fix, FixRule, house_fixes, row_fixes
-from app.rules.limits import Level
+from app.rules.later import HouseUpdate, SavedHouse, update_address
 from app.rules.merge import (
     House,
     MergedValue,
@@ -17,9 +18,10 @@ from app.rules.merge import (
     distinct,
     fine,
     group_by_house,
+    is_bad,
     merge_house,
 )
-from app.rules.rows import Cell, CleanRow, Field, RejectedRow, read_row
+from app.rules.rows import CleanRow, Field, RejectedRow, read_row
 
 # The five fields that decide whether a row was clean on arrival.
 QUALITY_FIELDS = (Field.LIST_PRICE, Field.SQFT, Field.BEDS, Field.BATHS, Field.ZIP)
@@ -43,10 +45,13 @@ class Report:
     # Blank rows are counted here and nowhere else.
     blank_rows: int
     rows: int
+    # Rows we already have. Every number below leaves them out.
+    known: int
     rejected: int
     merged: int
     # Rows that may be another house. Nobody has said they are merged yet.
     waiting: int
+    # New houses. The next three also count saved houses this file has rows for.
     houses: int
     complete: int
     gaps: int
@@ -61,25 +66,53 @@ class Report:
     fixes: dict[FixRule, dict[str, int]]
     future_dates: int
     unrecognised_cities: int
+    # New values that disagree with a saved one. The saved one stays.
+    differs_from_saved: int
+
+
+@dataclass(frozen=True)
+class ReadFile:
+    """Every row on its own, before rows are matched to houses."""
+
+    rows: tuple[CleanRow, ...]
+    rejected: tuple[RejectedRow, ...]
+    fixes: tuple[Fix, ...]
+    blank: int
+    known: int
 
 
 @dataclass(frozen=True)
 class CleanFile:
     rows: tuple[CleanRow, ...]
     houses: tuple[House, ...]
+    updates: tuple[HouseUpdate, ...]
     rejected: tuple[RejectedRow, ...]
     report: Report
 
 
 def clean_file(originals: Sequence[Mapping[str, str]], import_date: date) -> CleanFile:
+    """Clean a file on its own, as if nothing was saved before it."""
+    return match_houses(read_file(originals, import_date), {})
+
+
+def read_file(
+    originals: Sequence[Mapping[str, str]],
+    import_date: date,
+    known: Container[int] = frozenset(),
+) -> ReadFile:
+    """Read every row except the known ones, which are only counted."""
+    # Known rows still show how this file writes its dates.
     evidence = learn_orders(row.get("listed_date", "") for row in originals)
     accepted: list[CleanRow] = []
     rejected: list[RejectedRow] = []
     fixes: list[Fix] = []
-    blank_rows = 0
+    blank_rows = known_rows = 0
     for number, original in enumerate(originals, start=FIRST_ROW_NUMBER):
-        if not any(text.strip() for text in original.values()):
+        if is_blank(original):
             blank_rows += 1
+            continue
+        if number in known:
+            known_rows += 1
             continue
         row = read_row(number, original, evidence, import_date)
         if isinstance(row, RejectedRow):
@@ -87,53 +120,80 @@ def clean_file(originals: Sequence[Mapping[str, str]], import_date: date) -> Cle
             continue
         accepted.append(row)
         fixes.extend(row_fixes(original, row))
-    houses = [merge_house(rows) for rows in group_by_house(accepted).values()]
-    for house in houses:
-        fixes.extend(house_fixes(house))
-    report = make_report(blank_rows, accepted, rejected, houses, fixes)
-    return CleanFile(tuple(accepted), tuple(houses), tuple(rejected), report)
+    return ReadFile(
+        tuple(accepted), tuple(rejected), tuple(fixes), blank_rows, known_rows
+    )
+
+
+def is_blank(original: Mapping[str, str]) -> bool:
+    return not any(text.strip() for text in original.values())
+
+
+def match_houses(
+    file: ReadFile, saved: Mapping[HouseKey, Sequence[SavedHouse]]
+) -> CleanFile:
+    houses: list[House] = []
+    updates: list[HouseUpdate] = []
+    for key, rows in group_by_house(file.rows).items():
+        if key in saved:
+            updates.extend(update_address(rows, saved[key]))
+        else:
+            houses.append(merge_house(rows))
+    report = make_report(file, houses, updates)
+    return CleanFile(file.rows, tuple(houses), tuple(updates), file.rejected, report)
 
 
 def make_report(
-    blank_rows: int,
-    accepted: list[CleanRow],
-    rejected: list[RejectedRow],
-    houses: list[House],
-    fixes: list[Fix],
+    file: ReadFile, houses: list[House], updates: list[HouseUpdate]
 ) -> Report:
-    statuses = Counter(house.status for house in houses)
-    by_source = count_clean(accepted, rejected)
+    statuses = Counter[str](house.status for house in houses)
+    statuses.update(update.status for update in updates)
+    by_source = count_clean(file.rows, file.rejected)
     undecided = [house for house in houses if may_be_two_houses(house)]
-    # One row stands for the house itself, so only the others are waiting.
+    # One row stands for a new house itself, so only the others are waiting.
     waiting = sum(len(house.rows) - 1 for house in undecided)
+    waiting += sum(len(update.placement.waiting) for update in updates)
+    fixes = [
+        *file.fixes,
+        *(fix for house in houses for fix in house_fixes(house)),
+        *(
+            (FixRule.GAP_FILLED, value.field.value)
+            for update in updates
+            for value in update.filled
+        ),
+    ]
     return Report(
-        blank_rows=blank_rows,
-        rows=len(accepted) + len(rejected),
-        rejected=len(rejected),
-        merged=len(accepted) - len(houses) - waiting,
+        blank_rows=file.blank,
+        rows=len(file.rows) + len(file.rejected) + file.known,
+        known=file.known,
+        rejected=len(file.rejected),
+        merged=len(file.rows) - len(houses) - waiting,
         waiting=waiting,
         houses=len(houses),
         complete=statuses[Status.COMPLETE],
         gaps=statuses[Status.GAPS],
         review=statuses[Status.REVIEW],
         problems_before={
-            field: sum(is_bad(row.cells[field]) for row in accepted)
+            field: sum(is_bad(row.cells[field]) for row in file.rows)
             for field in QUALITY_FIELDS
         },
         problems_after={
             field: sum(is_still_bad(house.values[field]) for house in houses)
+            + sum(update.is_still_bad(field) for update in updates)
             for field in QUALITY_FIELDS
         },
-        conflicts=count_conflicts(houses),
-        same_house_questions=len(undecided),
+        conflicts=count_conflicts(houses, updates),
+        same_house_questions=len(undecided)
+        + sum(bool(update.placement.waiting) for update in updates),
         clean_on_arrival=SourceCount(
             clean=sum(count.clean for count in by_source.values()),
             rows=sum(count.rows for count in by_source.values()),
         ),
         clean_by_source=by_source,
         fixes=count_fixes(fixes),
-        future_dates=sum(row.cells[Field.LISTED_DATE].is_future for row in accepted),
-        unrecognised_cities=sum(not row.city.recognised for row in accepted),
+        future_dates=sum(row.cells[Field.LISTED_DATE].is_future for row in file.rows),
+        unrecognised_cities=sum(not row.city.recognised for row in file.rows),
+        differs_from_saved=sum(update.differs for update in updates),
     )
 
 
@@ -141,21 +201,27 @@ def may_be_two_houses(house: House) -> bool:
     return any(review.question == Question.SAME_HOUSE for review in house.reviews)
 
 
-def is_bad(cell: Cell) -> bool:
-    return cell.level in (Level.MISSING, Level.IMPOSSIBLE)
-
-
 def is_still_bad(value: MergedValue) -> bool:
     return value.rule == Rule.ZIPS_DIFFER or all(is_bad(cell) for cell in value.cells)
 
 
-def count_conflicts(houses: Iterable[House]) -> dict[Field, int]:
+def count_conflicts(
+    houses: Iterable[House], updates: Iterable[HouseUpdate]
+) -> dict[Field, int]:
+    questions = [
+        (review.field, review.cells) for house in houses for review in house.reviews
+    ]
+    questions += [
+        (field, review.cells[field])
+        for update in updates
+        for field, review in update.reviews.items()
+        if field
+    ]
     return dict(
         Counter(
-            review.field
-            for house in houses
-            for review in house.reviews
-            if review.field and len(distinct(fine(review.cells))) > 1
+            field
+            for field, cells in questions
+            if field and len(distinct(fine(cells))) > 1
         )
     )
 

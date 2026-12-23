@@ -7,7 +7,7 @@ day of the import, so the same row could otherwise look new a year later.
 
 import hashlib
 import json
-from collections.abc import Callable, Mapping
+from collections.abc import Callable, Container, Mapping
 
 from app.rules.address import read_address, read_city
 from app.rules.format import (
@@ -69,3 +69,14 @@ def fingerprint(original: Mapping[str, str]) -> str:
         # Text we can't read is kept as it is, so two unreadable rows stay apart.
         values.append(tidy(cell) or read_text(cell).value)
     return hashlib.sha256(json.dumps(values).encode()).hexdigest()
+
+
+def find_known(fingerprints: Mapping[int, str], saved: Container[str]) -> set[int]:
+    """The numbers of the rows that are saved, or repeat a row above them."""
+    seen: set[str] = set()
+    known: set[int] = set()
+    for number, value in fingerprints.items():
+        if value in saved or value in seen:
+            known.add(number)
+        seen.add(value)
+    return known
