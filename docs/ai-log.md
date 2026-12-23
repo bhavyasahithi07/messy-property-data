@@ -27,5 +27,5 @@ How the results were checked:
 - **Answer key:** the 30 repeated houses were compared with the challenge's `properties.csv` on address, ZIP, beds, baths, sqft, lot size, year built and price. The only differences are the 3 price conflicts that wait for a person, and their suggestions equal the key.
 - **Fix counts:** the format, city and date fixes were also counted from the CSV text without using the app's rules. Both counts agree.
 - **Row order:** shuffling the rows gives the same houses.
-- **Unseen file:** the expected results were written by hand before the first run. All 12 tests passed on that run.
+- **Unseen file:** Claude wrote the file and its expected results before the first run. All 12 tests passed on that run.
 - **Every step:** ruff, mypy, pytest, eslint, prettier, tsc and vitest passed before each commit.
