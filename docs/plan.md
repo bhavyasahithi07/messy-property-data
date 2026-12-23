@@ -8,7 +8,7 @@ Time boxes are limits for focused time, not predictions. They total 5 h 45 min w
 
 ## Status
 - [x] 0. Plan
-- [ ] 1. Empty app live (45 min)
+- [x] 1. Empty app live (45 min)
 - [ ] 2. Cleaning rules (60 min)
 - [ ] 3. Import and report (75 min)
 - [ ] 4. Review and history (75 min)
