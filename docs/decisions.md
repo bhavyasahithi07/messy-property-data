@@ -53,6 +53,13 @@ Added in step 2.3:
 **7. Ambiguous dates follow the clear dates with the same symbol in that file.** It takes at least 3 clear dates and no contradictions. Otherwise the date is blank.
 - Why: the file supplies its own evidence. In this file dashes are day first (25 of 25) and slashes are month first (19 of 19), but another file can differ.
 - Turned down: one fixed reading for every file, or reviewing all 39.
+- Added in step 2.4:
+  - Dashes and slashes are learned separately.
+  - Dates that start with the year are read as year, month, day. They aren't evidence, because they don't show how "10/7/2026" is meant.
+  - Dates that don't exist, such as 31-02-2026, are blank and aren't evidence.
+  - Other styles, such as "17 Nov 2026", are blank with a reason.
+  - If the learned order gives a future date, it stays blank. Day and month are never swapped to make it fit.
+  - The original text is kept, with how it was read, such as "day first, learned from 25 dates".
 
 **8. A date after the import day is left blank and counted.**
 - Why: a listing can't start in the future, and a date isn't worth a review.

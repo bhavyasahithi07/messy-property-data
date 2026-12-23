@@ -136,3 +136,6 @@ BATHS_STEP = Decimal("0.5")
 
 # The latest year allowed is the year after the import.
 YEAR_BUILT_MIN = Decimal(1700)
+
+# How many clear dates with the same symbol it takes to trust their order.
+CLEAR_DATES_NEEDED = 3
