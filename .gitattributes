@@ -1,0 +1,2 @@
+# Same line endings on Windows, in Docker and on Render.
+* text=auto eol=lf
