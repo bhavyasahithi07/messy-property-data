@@ -3,6 +3,8 @@
 This is apart from app/settings.py so the rules never touch the database URL.
 """
 
+from decimal import Decimal
+
 # Cells that say "nothing here" in words. Compared in lower case.
 BLANK_WORDS = frozenset({"n/a", "null", "none", "-"})
 
@@ -112,3 +114,25 @@ DIRECTIONS = {
 
 # Words that come before a unit. They all mean the same, so "Apt A" is "Unit A".
 UNIT_WORDS = frozenset({"#", "apartment", "apt", "ste", "suite", "unit"})
+
+# Price and ARV share these. $9,999,999 is itself impossible: it is a filler
+# value, not a real price.
+PRICE_MIN = Decimal(5_000)
+PRICE_IMPOSSIBLE_FROM = Decimal(9_999_999)
+# A price outside these shares of ARV is suspicious.
+PRICE_LOW_SHARE_OF_ARV = Decimal("0.30")
+PRICE_HIGH_SHARE_OF_ARV = Decimal("1.50")
+
+# Outside MIN to MAX is impossible. The two ends of that range are suspicious.
+SQFT_MIN = Decimal(300)
+SQFT_SMALL_UP_TO = Decimal(500)
+SQFT_LARGE_FROM = Decimal(10_000)
+SQFT_MAX = Decimal(20_000)
+
+# For beds and baths. Zero beds is a studio.
+ROOMS_MIN = Decimal(0)
+ROOMS_MAX = Decimal(20)
+BATHS_STEP = Decimal("0.5")
+
+# The latest year allowed is the year after the import.
+YEAR_BUILT_MIN = Decimal(1700)

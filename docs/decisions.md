@@ -33,15 +33,22 @@ Phase 7 turns this into the one-page decision log for the submission.
 | Sqft | below 300, or above 20,000 | 300 to 500, or 10,000 to 20,000 |
 
 ARV has the same impossible limits as price. If it is missing or impossible, the comparison is skipped.
+
+Added in step 2.3:
+- The table's edges are exact. $5,000 is allowed, and exactly 30% or 150% of ARV is fine. Sqft of exactly 300, 500, 10,000 or 20,000 is suspicious.
+- A zero or negative ARV is impossible, so it is never compared with the price.
+- A minus sign is always kept. A price of -144,000 is impossible, and is never read as 144,000.
+- Every reason names the value and the limit, such as "Price $12 is below the $5,000 minimum".
+
 - Why: fixed limits are easy to explain, and the ARV check catches prices that don't fit the house. All 20 bad prices and sizes in the file are caught, with no false alarms.
 - Turned down: comparing with the rest of the file, because the same row could pass in one file and fail in another.
-- **No house number.** An address with no house number, such as "Oak St", counts as a missing street, so the row is rejected with that reason (see decision 6). Added in step 2.2.
-  - Why: two different houses on Oak St would get the same key and be merged, and a wrong merge can't be undone.
-  - Turned down: keeping the row and matching on the street name alone.
 
 **6. A row is rejected only when street, city or state is missing.** The report shows how many were rejected and why, so nothing disappears silently.
 - Why: without an address we can't tell which house it is. Rows with bad values can still be repaired or reviewed.
 - Turned down: never rejecting, or rejecting any row with an impossible value.
+- **No house number.** An address with no house number, such as "Oak St", counts as a missing street, so the row is rejected with that reason. Added in step 2.2.
+  - Why: two different houses on Oak St would get the same key and be merged, and a wrong merge can't be undone.
+  - Turned down: keeping the row and matching on the street name alone.
 
 **7. Ambiguous dates follow the clear dates with the same symbol in that file.** It takes at least 3 clear dates and no contradictions. Otherwise the date is blank.
 - Why: the file supplies its own evidence. In this file dashes are day first (25 of 25) and slashes are month first (19 of 19), but another file can differ.
@@ -111,6 +118,9 @@ ARV has the same impossible limits as price. If it is missing or impossible, the
 ## Smaller defaults
 - State must be a US code or full state name. Anything else counts as missing.
 - Beds or baths outside 0 to 20, and year built outside 1700 to next year, are treated as missing and logged.
+- Beds and year built must be whole numbers. Baths must be whole or half. Anything else, such as 2.3 baths, is treated as missing.
+- Zero is allowed for beds (a studio), repairs and days listed. Zero rent or lot size is treated as missing.
+- Negative repairs, rent, lot size or days listed are treated as missing.
 - ZIP+4 is stored as 5 digits. The original is kept.
 - A city not on the spelling list is tidied, kept and counted as "unrecognised".
 - An unknown source is kept and ranked last.
