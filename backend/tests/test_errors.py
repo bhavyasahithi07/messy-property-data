@@ -4,6 +4,7 @@ from http import HTTPStatus
 import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
+from sqlalchemy import Engine
 
 from app.errors import REQUEST_ID_HEADER, ApiError
 from app.main import create_app
@@ -22,8 +23,8 @@ def double(number: int) -> int:
 
 
 @pytest.fixture
-def client() -> TestClient:
-    app: FastAPI = create_app()
+def client(engine: Engine) -> TestClient:
+    app: FastAPI = create_app(engine)
     app.get("/unexpected")(fail_unexpectedly)
     app.get("/expected")(fail_as_expected)
     app.get("/double")(double)
