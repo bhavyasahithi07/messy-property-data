@@ -196,6 +196,17 @@ def test_known_city_gets_its_proper_spelling(cell: str, expected: str) -> None:
     assert read_city(cell) == Reading(City(expected, recognised=True))
 
 
+@pytest.mark.parametrize(
+    "cell", ["Ca\u00f1on City", "CA\u00d1ON CITY", "Can\u0303on City"]
+)
+def test_accents_are_kept(cell: str) -> None:
+    assert read_city(cell) == Reading(City("Ca\u00f1on City", recognised=False))
+
+
+def test_name_without_the_accent_is_another_city() -> None:
+    assert key("12 Oak St", "Ca\u00f1on City") != key("12 Oak St", "Canon City")
+
+
 def test_unknown_city_is_tidied_and_marked() -> None:
     assert read_city(" st. LOUIS ") == Reading(City("St Louis", recognised=False))
 

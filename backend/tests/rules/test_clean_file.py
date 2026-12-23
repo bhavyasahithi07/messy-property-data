@@ -264,6 +264,53 @@ def test_different_zips_count_as_missing_after() -> None:
     assert report.gaps == 1
 
 
+# Source names
+
+
+def test_second_name_for_a_source_counts_as_that_source() -> None:
+    rows = [
+        {**GOOD_ROW, "source": "Agent Listing"},
+        {**GOOD_ROW, "source": "agent spreadsheet", "zip": ""},
+        {**GOOD_ROW, "source": "Legacy System"},
+    ]
+    report = run(rows).report
+    assert report.clean_by_source == {
+        "Agent Spreadsheet": SourceCount(1, 2),
+        "Legacy": SourceCount(1, 1),
+    }
+    assert report.fixes[FixRule.SOURCE_NAME] == {"source": 2}
+    assert report.fixes[FixRule.FORMAT] == {"source": 1}
+    # The raw row still has the name the file used.
+    assert rows[0]["source"] == "Agent Listing"
+
+
+def test_answer_key_sources_use_the_known_names() -> None:
+    report = run(read_file("properties.csv")).report
+    assert report.clean_by_source == {
+        "Partner Feed": SourceCount(9, 9),
+        "Agent Spreadsheet": SourceCount(6, 6),
+        "County Records": SourceCount(10, 10),
+        "Legacy": SourceCount(5, 5),
+    }
+
+
+# Blank rows
+
+
+@pytest.mark.parametrize("blank", [{}, dict.fromkeys(GOOD_ROW, ""), {"city": "  "}])
+def test_blank_row_is_skipped_and_counted(blank: dict[str, str]) -> None:
+    file = run([GOOD_ROW, blank, {**GOOD_ROW, "address": ""}])
+    assert file.report.blank_rows == 1
+    assert (file.report.rows, file.report.rejected) == (2, 1)
+    # It still takes up a row, so row numbers match the spreadsheet.
+    assert file.rejected[0].number == 4
+    assert_totals_add_up(file)
+
+
+def test_file_without_blank_rows_counts_none(messy: CleanFile) -> None:
+    assert messy.report.blank_rows == 0
+
+
 # Files with nothing usable
 
 

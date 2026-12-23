@@ -6,11 +6,12 @@ is decided by the limits.
 
 import re
 import string
+import unicodedata
 from dataclasses import dataclass
 from decimal import Decimal
 from enum import StrEnum
 
-from app.rules.config import BLANK_WORDS, STATE_CODES
+from app.rules.config import BLANK_WORDS, SOURCE_NAMES, STATE_CODES
 
 # Commas must sit between groups of three, so "1,50" is not read as 150.
 NUMBER = re.compile(
@@ -36,7 +37,8 @@ class Reading[T]:
 
 
 def read_text(cell: str) -> Reading[str]:
-    text = " ".join(cell.split())
+    # NFC because some computers save "ñ" as two characters and others as one.
+    text = " ".join(unicodedata.normalize("NFC", cell).split()).strip('" ')
     if not text or text.lower() in BLANK_WORDS:
         return Reading(None, Problem.BLANK)
     return Reading(text)
@@ -48,6 +50,13 @@ def read_label(cell: str) -> Reading[str]:
     if text.value is None:
         return text
     return Reading(string.capwords(text.value))
+
+
+def read_source(cell: str) -> Reading[str]:
+    label = read_label(cell)
+    if label.value is None:
+        return label
+    return Reading(SOURCE_NAMES.get(label.value, label.value))
 
 
 def read_number(cell: str) -> Reading[Decimal]:

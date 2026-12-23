@@ -15,7 +15,14 @@ from app.rules.address import (
     read_city,
 )
 from app.rules.dates import Evidence, read_date
-from app.rules.format import Reading, read_label, read_number, read_state, read_zip
+from app.rules.format import (
+    Reading,
+    read_label,
+    read_number,
+    read_source,
+    read_state,
+    read_zip,
+)
 from app.rules.limits import (
     Level,
     check_arv,
@@ -116,7 +123,7 @@ def read_row(
     number: int, cells: Mapping[str, str], evidence: Evidence, import_date: date
 ) -> CleanRow | RejectedRow:
     name = cells.get("record_id") or f"row {number}"
-    source = read_label(cells.get("source", "")).value
+    source = read_source(cells.get("source", "")).value
     address = read_address(cells.get("address", ""))
     city = read_city(cells.get("city", ""))
     state = read_state(cells.get("state", ""))

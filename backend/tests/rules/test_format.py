@@ -7,6 +7,7 @@ from app.rules.format import (
     Reading,
     read_label,
     read_number,
+    read_source,
     read_state,
     read_text,
     read_zip,
@@ -111,3 +112,36 @@ def test_zip_keeps_five_digits(cell: str, expected: str) -> None:
 @pytest.mark.parametrize("cell", ["6414", "752361", "75236-93", "7523A", "٧٥٢٣٦"])
 def test_incomplete_zip_is_not_guessed(cell: str) -> None:
     assert read_zip(cell) == Reading(None, Problem.UNREADABLE)
+
+
+@pytest.mark.parametrize(
+    ("cell", "expected"),
+    [
+        ("Agent Listing", "Agent Spreadsheet"),
+        ("agent_listing", "Agent Spreadsheet"),
+        ("agent spreadsheet", "Agent Spreadsheet"),
+        ("Legacy System", "Legacy"),
+        ("LEGACY", "Legacy"),
+        ("Zillow", "Zillow"),
+    ],
+)
+def test_source_has_one_name(cell: str, expected: str) -> None:
+    assert read_source(cell) == Reading(expected)
+
+
+@pytest.mark.parametrize("cell", ['"Fort Worth"', '""Fort Worth""', ' "Fort Worth '])
+def test_extra_quotes_around_a_value_are_dropped(cell: str) -> None:
+    assert read_text(cell) == Reading("Fort Worth")
+
+
+def test_quotes_with_nothing_inside_are_blank() -> None:
+    assert read_text('""') == Reading(None, Problem.BLANK)
+
+
+def test_quoted_number_is_read() -> None:
+    assert read_number('"$250,000"') == Reading(Decimal(250000))
+
+
+def test_accent_written_as_two_characters_becomes_one() -> None:
+    # Some computers save ñ as an n followed by a separate tilde.
+    assert read_text("Can\u0303on City") == Reading("Ca\u00f1on City")

@@ -140,6 +140,13 @@ YEAR_BUILT_MIN = Decimal(1700)
 # How many clear dates with the same symbol it takes to trust their order.
 CLEAR_DATES_NEEDED = 3
 
+# Other names for a source we know, after tidying. We assume each pair is the
+# same source. The raw row keeps the name the file used.
+SOURCE_NAMES = {
+    "Agent Listing": "Agent Spreadsheet",
+    "Legacy System": "Legacy",
+}
+
 # Who to believe when values tie, best first. A source not listed ranks last.
 # Agents and partners handle asking prices. The county records building facts.
 PRICE_SOURCE_ORDER = (

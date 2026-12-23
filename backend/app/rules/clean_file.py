@@ -38,6 +38,8 @@ class SourceCount:
 
 @dataclass(frozen=True)
 class Report:
+    # Blank rows are counted here and nowhere else.
+    blank_rows: int
     rows: int
     rejected: int
     merged: int
@@ -69,8 +71,12 @@ def clean_file(originals: Sequence[Mapping[str, str]], import_date: date) -> Cle
     accepted: list[CleanRow] = []
     rejected: list[RejectedRow] = []
     fixes: list[Fix] = []
+    blank_rows = 0
     # Row 1 of the spreadsheet is the header.
     for number, original in enumerate(originals, start=2):
+        if not any(text.strip() for text in original.values()):
+            blank_rows += 1
+            continue
         row = read_row(number, original, evidence, import_date)
         if isinstance(row, RejectedRow):
             rejected.append(row)
@@ -80,11 +86,12 @@ def clean_file(originals: Sequence[Mapping[str, str]], import_date: date) -> Cle
     houses = [merge_house(rows) for rows in group_by_house(accepted).values()]
     for house in houses:
         fixes.extend(house_fixes(house))
-    report = make_report(accepted, rejected, houses, fixes)
+    report = make_report(blank_rows, accepted, rejected, houses, fixes)
     return CleanFile(tuple(houses), tuple(rejected), report)
 
 
 def make_report(
+    blank_rows: int,
     accepted: list[CleanRow],
     rejected: list[RejectedRow],
     houses: list[House],
@@ -93,6 +100,7 @@ def make_report(
     statuses = Counter(house.status for house in houses)
     by_source = count_clean(accepted, rejected)
     return Report(
+        blank_rows=blank_rows,
         rows=len(accepted) + len(rejected),
         rejected=len(rejected),
         merged=len(accepted) - len(houses),

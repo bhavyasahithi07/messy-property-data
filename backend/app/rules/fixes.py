@@ -10,6 +10,7 @@ from enum import StrEnum
 
 from app.rules.address import plain_name
 from app.rules.dates import order_was_learned
+from app.rules.format import read_label, read_text
 from app.rules.limits import Level
 from app.rules.merge import LISTING_FIELDS, House, Rule
 from app.rules.rows import Cell, CleanRow, Value
@@ -18,6 +19,7 @@ from app.rules.rows import Cell, CleanRow, Value
 class FixRule(StrEnum):
     FORMAT = "format"
     CITY_SPELLING = "city spelling"
+    SOURCE_NAME = "source name"
     DATE_ORDER = "day and month order learned from the file"
     GAP_FILLED = "filled from another row for the same house"
     ESTIMATE_SETTLED = "different estimates settled"
@@ -31,13 +33,17 @@ def row_fixes(original: Mapping[str, str], row: CleanRow) -> list[Fix]:
     tidy = {
         "address": row.address.text,
         "state": row.key.state,
-        "source": row.origin.source,
     }
     for column, value in tidy.items():
-        if value is not None and value != original.get(column, ""):
+        if value != original.get(column, ""):
             fixes.append((FixRule.FORMAT, column))
+    source = original.get("source", "")
+    if read_label(source).value != row.origin.source:
+        fixes.append((FixRule.SOURCE_NAME, "source"))
+    elif row.origin.source and source != row.origin.source:
+        fixes.append((FixRule.FORMAT, "source"))
     city = original.get("city", "")
-    if plain_name(city).lower() != row.city.name.lower():
+    if plain_name(read_text(city).value or "").lower() != row.city.name.lower():
         fixes.append((FixRule.CITY_SPELLING, "city"))
     elif city != row.city.name:
         fixes.append((FixRule.FORMAT, "city"))

@@ -145,6 +145,9 @@ Added in step 2.3:
 - ZIP+4 is stored as 5 digits. The original is kept.
 - A city not on the spelling list is tidied, kept and counted as "unrecognised".
 - An unknown source is kept and ranked last.
+- **Assumption:** "Agent Listing" is the same source as "Agent Spreadsheet", and "Legacy System" is the same as "Legacy". This affects clean on arrival by source as well as ties. The raw row keeps the original name. The list is in `backend/app/rules/config.py`. Added in step 2.7.
+- A blank row is skipped and counted on its own. It isn't one of the rows that arrived.
+- Extra quotes around a value are ignored. Accents are kept, so "Cañon City" and "Canon City" are different cities.
 - A later file with a good value fills a gap and closes that review. A new impossible value never questions a good one.
 - "Same house" keeps the saved building facts. "Different houses" creates a second record at that address.
 - A house rejected by a person stays rejected if it appears in a later file.
