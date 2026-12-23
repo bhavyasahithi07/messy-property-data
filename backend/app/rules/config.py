@@ -66,3 +66,49 @@ STATE_CODES = {
     "puerto rico": "PR",
     "virgin islands": "VI",
 }
+
+# Every spelling of a city we know, and its proper name. Other cities are kept
+# as they are and counted as unrecognised.
+CITY_SPELLINGS = {
+    "atlanta": "Atlanta",
+    "dallas": "Dallas",
+    "fort worth": "Fort Worth",
+    "ft worth": "Fort Worth",
+    "houston": "Houston",
+    "indianapolis": "Indianapolis",
+    "kansas city": "Kansas City",
+    "kansas cty": "Kansas City",
+    "memphis": "Memphis",
+}
+
+# Each type has its own short form. If two shared one, two streets would merge.
+STREET_TYPES = {
+    "avenue": "Ave",
+    "boulevard": "Blvd",
+    "circle": "Cir",
+    "court": "Ct",
+    "drive": "Dr",
+    "highway": "Hwy",
+    "lane": "Ln",
+    "parkway": "Pkwy",
+    "place": "Pl",
+    "road": "Rd",
+    "square": "Sq",
+    "street": "St",
+    "terrace": "Ter",
+    "trail": "Trl",
+}
+
+DIRECTIONS = {
+    "north": "N",
+    "south": "S",
+    "east": "E",
+    "west": "W",
+    "northeast": "NE",
+    "northwest": "NW",
+    "southeast": "SE",
+    "southwest": "SW",
+}
+
+# Words that come before a unit. They all mean the same, so "Apt A" is "Unit A".
+UNIT_WORDS = frozenset({"#", "apartment", "apt", "ste", "suite", "unit"})

@@ -35,6 +35,9 @@ Phase 7 turns this into the one-page decision log for the submission.
 ARV has the same impossible limits as price. If it is missing or impossible, the comparison is skipped.
 - Why: fixed limits are easy to explain, and the ARV check catches prices that don't fit the house. All 20 bad prices and sizes in the file are caught, with no false alarms.
 - Turned down: comparing with the rest of the file, because the same row could pass in one file and fail in another.
+- **No house number.** An address with no house number, such as "Oak St", counts as a missing street, so the row is rejected with that reason (see decision 6). Added in step 2.2.
+  - Why: two different houses on Oak St would get the same key and be merged, and a wrong merge can't be undone.
+  - Turned down: keeping the row and matching on the street name alone.
 
 **6. A row is rejected only when street, city or state is missing.** The report shows how many were rejected and why, so nothing disappears silently.
 - Why: without an address we can't tell which house it is. Rows with bad values can still be repaired or reviewed.

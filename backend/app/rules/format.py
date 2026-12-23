@@ -24,6 +24,7 @@ ZIP = re.compile(r"(?P<five>[0-9]{5})(?:-[0-9]{4})?")
 class Problem(StrEnum):
     BLANK = "blank"
     UNREADABLE = "unreadable"
+    NO_HOUSE_NUMBER = "no house number"
 
 
 @dataclass(frozen=True)
