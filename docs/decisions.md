@@ -24,6 +24,7 @@ Phase 7 turns this into the one-page decision log for the submission.
 **4. The app fixes only what it has evidence for.** That means format, known city spellings, and gaps that another row for the same house can fill. A borrowed value records which row it came from.
 - Why: R0082's ZIP is 6414, which could be 64147 or 64148. A wrong ZIP that looks right is worse than a blank.
 - Turned down: format fixes only, or filling in best guesses.
+- Added in step 2.6: the report counts fixes by rule and column. A fix is a value that ended up usable and differs from the text in the file. A value that was already tidy, or was left blank, isn't counted.
 
 **5. Values are judged at two levels.**
 
@@ -117,10 +118,14 @@ Added in step 2.3:
 - Why: it measures the cause, so the manager knows which source to call. Re-importing a file can't move it.
 - Turned down: share of complete houses, share of filled cells, or a weighted score.
 - Limit: it can't see a wrong price that looks believable.
+- Added in step 2.6:
+  - A rejected row counts as not clean, so a source sending rows without addresses can't look better than it is.
+  - A suspicious price or size counts as clean on arrival, but still goes to review.
 
 **18. The export holds complete houses and those with only small gaps, with a `missing_fields` column.** Houses waiting for review are left out, and the button says how many.
 - Why: useful data isn't held back, and unsettled prices don't leak out.
 - Turned down: complete houses only, everything with a status, or no export until the queue is empty.
+- Added in step 2.6: only a missing ZIP, beds or baths makes a house "has gaps". A house missing something else, such as rent, is complete, but `missing_fields` still names every blank.
 
 ## Building and showing it
 

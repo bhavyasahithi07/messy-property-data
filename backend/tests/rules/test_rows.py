@@ -27,7 +27,9 @@ def test_good_row_has_a_fine_value_in_every_field() -> None:
 )
 def test_row_without_a_place_is_rejected(change: dict[str, str], reason: str) -> None:
     row = read_row(7, {"record_id": "R6", **GOOD_ROW, **change}, {}, IMPORT_DATE)
-    assert row == RejectedRow(number=7, name="R6", reasons=(reason,))
+    assert row == RejectedRow(
+        number=7, name="R6", source="Partner Feed", reasons=(reason,)
+    )
 
 
 def test_every_reason_for_a_rejection_is_listed() -> None:

@@ -34,6 +34,16 @@ NEEDED_FIELDS = {Field.LIST_PRICE, Field.SQFT}
 LISTING_FIELDS = (Field.LISTED_DATE, Field.STATUS, Field.DAYS_LISTED)
 
 
+# Small enough to export without. Any other blank doesn't change the status.
+GAP_FIELDS = (Field.ZIP, Field.BEDS, Field.BATHS)
+
+
+class Status(StrEnum):
+    COMPLETE = "complete"
+    GAPS = "has gaps"
+    REVIEW = "waiting for review"
+
+
 class Rule(StrEnum):
     ONLY_ROW = "only row"
     ROWS_AGREE = "all rows agree"
@@ -85,6 +95,23 @@ class House:
     rows: tuple[str, ...]
     values: dict[Field, MergedValue]
     reviews: tuple[Review, ...]
+
+    @property
+    def status(self) -> Status:
+        if self.reviews:
+            return Status.REVIEW
+        if any(self.values[field].value is None for field in GAP_FIELDS):
+            return Status.GAPS
+        return Status.COMPLETE
+
+    @property
+    def missing_fields(self) -> list[str]:
+        """Every blank, for the export. Not those a person is deciding."""
+        return [
+            field.value
+            for field, value in self.values.items()
+            if value.value is None and value.rule != Rule.WAITING
+        ]
 
     @property
     def history(self) -> list[MergedValue]:

@@ -29,6 +29,10 @@ class Address:
     street: str
     unit: str | None
 
+    @property
+    def text(self) -> str:
+        return f"{self.street} Unit {self.unit}" if self.unit else self.street
+
 
 @dataclass(frozen=True)
 class City:
@@ -67,13 +71,17 @@ def read_city(cell: str) -> Reading[City]:
     text = read_text(cell)
     if text.value is None:
         return Reading(None, text.problem)
-    name = " ".join(drop_punctuation(text.value).replace("-", " ").split())
+    name = plain_name(text.value)
     if not name:
         return Reading(None, Problem.UNREADABLE)
     known = CITY_SPELLINGS.get(name.lower())
     if known:
         return Reading(City(known, recognised=True))
     return Reading(City(string.capwords(name), recognised=False))
+
+
+def plain_name(text: str) -> str:
+    return " ".join(drop_punctuation(text).replace("-", " ").split())
 
 
 def drop_punctuation(text: str) -> str:

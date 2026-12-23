@@ -16,6 +16,7 @@ from app.rules.format import read_text
 
 YEAR_FIRST = re.compile(r"([0-9]{4})([-/])([0-9]{1,2})\2([0-9]{1,2})")
 YEAR_LAST = re.compile(r"([0-9]{1,2})([-/])([0-9]{1,2})\2([0-9]{4})")
+LEARNED = "learned from"
 SYMBOL_NAMES = {"-": "dashes", "/": "slashes"}
 
 
@@ -77,6 +78,10 @@ def read_date(cell: str, evidence: Evidence, import_date: date) -> DateReading:
     return reading
 
 
+def order_was_learned(how: str | None) -> bool:
+    return how is not None and LEARNED in how
+
+
 def read_year_last(
     cell: str, match: re.Match[str], clear_dates: Counter[Order]
 ) -> DateReading:
@@ -96,9 +101,7 @@ def read_year_last(
         problem = f"{match[0]} could be {choices}. {doubt}"
         return DateReading(cell, None, problem=problem)
     order, count = clear_dates.most_common(1)[0]
-    return DateReading(
-        cell, meanings[order], how=f"{order}, learned from {count} dates"
-    )
+    return DateReading(cell, meanings[order], how=f"{order}, {LEARNED} {count} dates")
 
 
 def why_not_learned(clear_dates: Counter[Order], symbols: str) -> str | None:

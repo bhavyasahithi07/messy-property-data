@@ -89,6 +89,11 @@ class Cell:
     reason: str | None = None
     note: str | None = None
 
+    @property
+    def is_future(self) -> bool:
+        """A date that was read, but is blank because it is after the import."""
+        return self.value is None and self.note is not None
+
 
 @dataclass(frozen=True)
 class CleanRow:
@@ -103,6 +108,7 @@ class CleanRow:
 class RejectedRow:
     number: int
     name: str
+    source: str | None
     reasons: tuple[str, ...]
 
 
@@ -110,6 +116,7 @@ def read_row(
     number: int, cells: Mapping[str, str], evidence: Evidence, import_date: date
 ) -> CleanRow | RejectedRow:
     name = cells.get("record_id") or f"row {number}"
+    source = read_label(cells.get("source", "")).value
     address = read_address(cells.get("address", ""))
     city = read_city(cells.get("city", ""))
     state = read_state(cells.get("state", ""))
@@ -124,8 +131,8 @@ def read_row(
             for place, problem in places.items()
             if problem
         )
-        return RejectedRow(number, name, reasons)
-    origin = Origin(number, name, read_label(cells.get("source", "")).value)
+        return RejectedRow(number, name, source, reasons)
+    origin = Origin(number, name, source)
     return CleanRow(
         origin=origin,
         key=house_key(address.value, city.value, state.value),
