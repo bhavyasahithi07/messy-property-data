@@ -69,6 +69,15 @@ Added in step 2.3:
 **9. It depends on the field.** For price and building facts, a person decides with the help of a suggestion. For listed date, status and days listed, the row with the latest valid date wins.
 - Why: all 30 repeated houses differ on listed date, but only 3 have a real price conflict. Taking all three listing fields from one row means they describe the same moment.
 - Turned down: a person deciding everything, or a source winning automatically.
+- Added in step 2.5:
+  - Beds, baths and sqft are building facts here. Good values that disagree go to review.
+  - **Different ZIPs:** the ZIP is left blank, because a wrong ZIP is worse than none.
+  - **Different ARV, repairs or rent:** the most common value is used, then source order (the price order).
+  - Both are recorded in the history with every value, the rule and the reason.
+  - **One fine price and one suspicious price:** the house goes to review. Both are shown, and only the fine one is suggested.
+  - **It might not be the same house (decision 2):** that question is asked first, on its own. No values are shared between the rows until it is answered.
+  - **Still a tie, or no valid listed date:** source order decides, then the earliest row in the file. Listed date, status and days listed use the price order.
+  - Every merged value names its source row and the rule that chose it.
 
 **10. The suggestion is the value most rows agree on. Source order breaks ties.**
 - Price: partner feed, agent, manual, legacy, county.

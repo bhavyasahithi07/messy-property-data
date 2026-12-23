@@ -139,3 +139,20 @@ YEAR_BUILT_MIN = Decimal(1700)
 
 # How many clear dates with the same symbol it takes to trust their order.
 CLEAR_DATES_NEEDED = 3
+
+# Who to believe when values tie, best first. A source not listed ranks last.
+# Agents and partners handle asking prices. The county records building facts.
+PRICE_SOURCE_ORDER = (
+    "Partner Feed",
+    "Agent Spreadsheet",
+    "Manual Entry",
+    "Legacy",
+    "County Records",
+)
+FACT_SOURCE_ORDER = (
+    "County Records",
+    "Partner Feed",
+    "Agent Spreadsheet",
+    "Manual Entry",
+    "Legacy",
+)

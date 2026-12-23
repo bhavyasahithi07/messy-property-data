@@ -31,6 +31,7 @@ class Level(StrEnum):
     FINE = "fine"
     SUSPICIOUS = "suspicious"
     IMPOSSIBLE = "impossible"
+    MISSING = "missing"
 
 
 @dataclass(frozen=True)
