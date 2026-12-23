@@ -44,12 +44,15 @@ Added in step 2.3:
 - Why: fixed limits are easy to explain, and the ARV check catches prices that don't fit the house. All 20 bad prices and sizes in the file are caught, with no false alarms.
 - Turned down: comparing with the rest of the file, because the same row could pass in one file and fail in another.
 
-**6. A row is rejected only when street, city or state is missing.** The report shows how many were rejected and why, so nothing disappears silently.
+**6. A row is rejected only when street, city or state is missing, or when it has the wrong number of cells.** The report shows how many were rejected and why, so nothing disappears silently.
 - Why: without an address we can't tell which house it is. Rows with bad values can still be repaired or reviewed.
 - Turned down: never rejecting, or rejecting any row with an impossible value.
 - **No house number.** An address with no house number, such as "Oak St", counts as a missing street, so the row is rejected with that reason. Added in step 2.2.
   - Why: two different houses on Oak St would get the same key and be merged, and a wrong merge can't be undone.
   - Turned down: keeping the row and matching on the street name alone.
+- **Wrong number of cells.** A row with more or fewer cells than the header is rejected, and the reason gives both numbers. Extra cells that are all empty are fine, because Excel often adds them. Added before step 3.2.
+  - Why: an unquoted `$144,000` becomes two cells, and a missing value in the middle moves the rest to the left. Either way, values end up in the wrong columns and can look believable.
+  - Turned down: treating the missing cells of a short row as blanks at the end.
 
 **7. Ambiguous dates follow the clear dates with the same symbol in that file.** It takes at least 3 clear dates and no contradictions. Otherwise the date is blank.
 - Why: the file supplies its own evidence. In this file dashes are day first (25 of 25) and slashes are month first (19 of 19), but another file can differ.
@@ -102,6 +105,8 @@ Added in step 2.3:
 **14. A file is refused if a required column is missing, or if over 30% of its rows are impossible or rejected.** The 30% limit applies to files of 10 rows or more.
 - Why: a limit works even when nobody reads a preview. The challenge file is at 10%. If price and sqft were swapped, it would be near 100%.
 - Turned down: a preview that a person must confirm.
+- **A required column with no usable value in any row** also refuses the file, and the message names the column. Like the 30% limit, this applies to files of 10 rows or more. A smaller file goes through the normal rules. Added before step 3.2.
+  - Why: a blank isn't impossible, so the challenge file with every price blank is only at 5% and would pass. All 120 houses would then wait for review.
 
 **15. Importing the same file again is allowed, but known rows are skipped.** The report says "0 new, 187 already known". Rows are compared by their tidied contents, not `record_id`.
 - Why: one mechanism covers double clicks, refreshes and re-saved copies. Another partner's file could also start at R0001.

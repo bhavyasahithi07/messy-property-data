@@ -24,6 +24,8 @@ from app.rules.rows import Cell, CleanRow, Field, RejectedRow, read_row
 # The five fields that decide whether a row was clean on arrival.
 QUALITY_FIELDS = (Field.LIST_PRICE, Field.SQFT, Field.BEDS, Field.BATHS, Field.ZIP)
 NO_SOURCE = "No source given"
+# Row 1 of the spreadsheet is the header.
+FIRST_ROW_NUMBER = 2
 
 
 @dataclass(frozen=True)
@@ -63,6 +65,7 @@ class Report:
 
 @dataclass(frozen=True)
 class CleanFile:
+    rows: tuple[CleanRow, ...]
     houses: tuple[House, ...]
     rejected: tuple[RejectedRow, ...]
     report: Report
@@ -74,8 +77,7 @@ def clean_file(originals: Sequence[Mapping[str, str]], import_date: date) -> Cle
     rejected: list[RejectedRow] = []
     fixes: list[Fix] = []
     blank_rows = 0
-    # Row 1 of the spreadsheet is the header.
-    for number, original in enumerate(originals, start=2):
+    for number, original in enumerate(originals, start=FIRST_ROW_NUMBER):
         if not any(text.strip() for text in original.values()):
             blank_rows += 1
             continue
@@ -89,7 +91,7 @@ def clean_file(originals: Sequence[Mapping[str, str]], import_date: date) -> Cle
     for house in houses:
         fixes.extend(house_fixes(house))
     report = make_report(blank_rows, accepted, rejected, houses, fixes)
-    return CleanFile(tuple(houses), tuple(rejected), report)
+    return CleanFile(tuple(accepted), tuple(houses), tuple(rejected), report)
 
 
 def make_report(

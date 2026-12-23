@@ -57,6 +57,17 @@ def empty_database(test_database: Engine) -> Iterator[Engine]:
 
 
 @pytest.fixture
+def database(test_database: Engine) -> Iterator[Engine]:
+    """All five tables, empty. For code that saves by itself."""
+    migrate(test_database)
+    yield test_database
+    with test_database.begin() as connection:
+        connection.execute(
+            text("TRUNCATE imports, raw_rows, properties, reviews, changes")
+        )
+
+
+@pytest.fixture
 def connection(test_database: Engine) -> Iterator[Connection]:
     """All five tables, empty. Whatever a test saves is undone after it."""
     migrate(test_database)

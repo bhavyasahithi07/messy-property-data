@@ -2,11 +2,11 @@ from pathlib import Path
 
 from alembic import command
 from alembic.config import Config
-from sqlalchemy import Engine, text
+from sqlalchemy import Engine
+
+from app.database import Lock, wait_for_lock
 
 MIGRATIONS = Path(__file__).parent / "migrations"
-# Any fixed number works, as long as nothing else uses it for another lock.
-MIGRATION_LOCK = 1
 
 
 def migrate(engine: Engine) -> None:
@@ -18,8 +18,6 @@ def migrate(engine: Engine) -> None:
     config.set_main_option("script_location", str(MIGRATIONS))
     with engine.begin() as connection:
         # Two containers can start at once during a deploy. One waits here.
-        connection.execute(
-            text("SELECT pg_advisory_xact_lock(:lock)"), {"lock": MIGRATION_LOCK}
-        )
+        wait_for_lock(connection, Lock.MIGRATION)
         config.attributes["connection"] = connection
         command.upgrade(config, "head")
