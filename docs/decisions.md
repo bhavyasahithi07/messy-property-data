@@ -131,7 +131,10 @@ Added in step 2.3:
 - Added in step 3.3, for a new row about a saved house:
   - **Filling a blank:** only a believable value can fill a blank or close a review. An impossible value never does. A suspicious one joins the review as an option.
   - **Open question:** a new value joins its options and the suggestion is worked out again. No second question is opened. The question closes only if the same rows in one file would not have raised it.
-  - **Two new rows with different values for one blank:** a person decides, for every field except the listing fields. The house waits for review until then.
+  - **Two new rows with different values for one blank:** the same as when both are in the first file.
+    - Price, sqft, beds and baths: a person decides, and the house waits for review until then.
+    - Year built, lot size and property type: "Is this the same house?" is asked, and the rows wait.
+    - ZIP stays blank. ARV, repairs and rent take the most common value, then source order, then the earliest row (decision 9).
   - **ZIPs that differed in an earlier file** stay blank (decision 9). A new ZIP is only counted as different.
   - **Listing fields:** a newer listed date replaces listed date, status and days listed together (decision 9).
   - **Maybe another house:** the row waits, and fills and closes nothing. A house that was already settled keeps its values and its place in the export.

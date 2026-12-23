@@ -7,7 +7,7 @@ from datetime import date
 
 from app.rules.address import HouseKey
 from app.rules.dates import learn_orders
-from app.rules.fixes import Fix, FixRule, house_fixes, row_fixes
+from app.rules.fixes import Fix, FixRule, house_fixes, row_fixes, value_fix
 from app.rules.later import HouseUpdate, SavedHouse, update_address
 from app.rules.merge import (
     House,
@@ -157,9 +157,10 @@ def make_report(
         *file.fixes,
         *(fix for house in houses for fix in house_fixes(house)),
         *(
-            (FixRule.GAP_FILLED, value.field.value)
+            fix
             for update in updates
-            for value in update.filled
+            for value in update.settled
+            for fix in value_fix(value)
         ),
     ]
     return Report(

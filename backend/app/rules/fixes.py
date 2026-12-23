@@ -12,7 +12,7 @@ from app.rules.address import plain_name
 from app.rules.dates import order_was_learned
 from app.rules.format import read_label, read_text
 from app.rules.limits import Level
-from app.rules.merge import LISTING_FIELDS, House, Rule
+from app.rules.merge import LISTING_FIELDS, House, MergedValue, Rule
 from app.rules.rows import Cell, CleanRow, Value
 
 
@@ -70,12 +70,18 @@ def house_fixes(house: House) -> list[Fix]:
         for field, value in house.values.items()
         if field not in LISTING_FIELDS
     }
-    for field, value in settled.items():
-        if value.rule == Rule.GAP_FILLED:
-            fixes.append((FixRule.GAP_FILLED, field.value))
-        elif value.rule in (Rule.MOST_COMMON, Rule.SOURCE_ORDER, Rule.FILE_ORDER):
-            fixes.append((FixRule.ESTIMATE_SETTLED, field.value))
+    for value in settled.values():
+        fixes.extend(value_fix(value))
     return fixes
+
+
+def value_fix(value: MergedValue) -> list[Fix]:
+    """The fix that chose this value for its house, if it was one."""
+    if value.rule in (Rule.GAP_FILLED, Rule.FILLED_LATER, Rule.CLOSED_LATER):
+        return [(FixRule.GAP_FILLED, value.field.value)]
+    if value.rule in (Rule.MOST_COMMON, Rule.SOURCE_ORDER, Rule.FILE_ORDER):
+        return [(FixRule.ESTIMATE_SETTLED, value.field.value)]
+    return []
 
 
 def as_text(value: Value) -> str:

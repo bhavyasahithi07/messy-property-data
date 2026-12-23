@@ -16,12 +16,10 @@ from app.rules.merge import (
     GAP_FIELDS,
     IDENTITY_FIELDS,
     LISTING_FIELDS,
-    REVIEWED_FIELDS,
     Choice,
     House,
     MergedValue,
     Question,
-    Review,
     Rule,
     Status,
     choose,
@@ -30,8 +28,8 @@ from app.rules.merge import (
     fine,
     is_bad,
     join_words,
-    listed,
     same_house_review,
+    settled_value,
     value_review,
 )
 from app.rules.rows import Cell, CleanRow, Field, Origin, Value
@@ -94,7 +92,7 @@ class HouseUpdate:
     values: dict[Field, Value | None]
     reviews: dict[Field | None, OpenReview]
     closed: tuple[ClosedReview, ...]
-    filled: tuple[MergedValue, ...]
+    settled: tuple[MergedValue, ...]
     history: tuple[HistoryLine, ...]
     differs: int
 
@@ -227,7 +225,7 @@ def update_house(placement: Placement, buildings: Sequence[SavedHouse]) -> House
         values=values,
         reviews=reviews,
         closed=closed_reviews(house, answers),
-        filled=tuple(answers.values()),
+        settled=tuple(answers.values()),
         history=(
             *(history_line(answer) for answer in answers.values()),
             *listing_history(house, listing),
@@ -281,7 +279,7 @@ def settle(
         return None
     asked = house.reviews.get(field)
     every = (*asked.cells[field], *new) if asked else new
-    review = find_question(field, every)
+    review = value_review(field, every)
     if review:
         return OpenReview(
             id=asked.id if asked else None,
@@ -291,6 +289,9 @@ def settle(
             cells={field: every},
             suggestion=review.suggestion,
         )
+    if len(distinct(new)) > 1:
+        # Decision 9 settles these without a person: ZIP and the estimates.
+        return settled_value(field, new)
     best = choose(field, fine(new))
     if asked:
         rule = Rule.CLOSED_LATER
@@ -299,18 +300,6 @@ def settle(
         rule, why = Rule.FILLED_LATER, "The saved value was blank"
     reason = f"Taken from {best.row}. {why}"
     return MergedValue(field, best.value, best.row, rule, reason, every)
-
-
-def find_question(field: Field, cells: tuple[Cell, ...]) -> Review | None:
-    if field in REVIEWED_FIELDS:
-        return value_review(field, cells)
-    usable = fine(cells)
-    if len(distinct(usable)) == 1:
-        return None
-    reason = f"Rows disagree: {listed(field, usable)}"
-    return Review(
-        Question.WHICH_VALUE, field, reason, cells, suggestion=choose(field, usable)
-    )
 
 
 def newer_listing(

@@ -170,9 +170,10 @@ def test_a_new_price_joins_the_open_question(database: Engine) -> None:
 @pytest.mark.parametrize(
     ("field", "first", "second"),
     [
+        ("list_price", "200000", "210000"),
+        ("sqft", "1500", "1600"),
         ("beds", "3", "4"),
-        ("zip", "75236", "75224"),
-        ("arv_estimate", "250000", "260000"),
+        ("baths", "2", "2.5"),
     ],
 )
 def test_two_new_values_for_one_blank_go_to_a_person(
@@ -185,13 +186,68 @@ def test_two_new_values_for_one_blank_go_to_a_person(
     assert (getattr(house, field), house.status) == (None, "waiting for review")
     [review] = reviews(database)
     assert (review.field, review.decision) == (field, None)
-    assert [option["value"] for option in review.options] == [first, second]
+    # A blank price or size was already in question, so its row is listed too.
+    assert [o["value"] for o in review.options if o["value"]] == [first, second]
     assert history(database, field) == []
 
     # A later value for the same field joins that question.
     send(database, {**NEW, "record_id": "NEW3", "source": "Zillow", field: second})
     [review] = reviews(database)
-    assert (len(review.options), review.suggested_value) == (3, second)
+    values = [o["value"] for o in review.options if o["value"]]
+    assert (values, review.suggested_value) == ([first, second, second], second)
+
+
+def test_two_new_zips_for_a_blank_leave_it_blank(database: Engine) -> None:
+    send(database, {"zip": ""})
+    saved = send(database, NEW, {**NEW, "record_id": "NEW2", "zip": "75224"})
+
+    house = the_house(database)
+    assert (house.zip, house.status) == (None, "has gaps")
+    assert reviews(database) == []
+    [line] = history(database, "zip")
+    assert (line.from_value, line.to_value) == ("75236 (NEW), 75224 (NEW2)", None)
+    assert line.rule == Rule.ZIPS_DIFFER
+    # Leaving a value blank is not a fix.
+    assert "zip" not in {fix["column"] for fix in saved.details["fixes"]}
+
+    # Nothing in a later file can settle it either.
+    send(database, {**NEW, "record_id": "NEW3", "source": "Zillow"})
+    assert the_house(database).zip is None
+
+
+@pytest.mark.parametrize(
+    "field", ["arv_estimate", "repair_estimate", "rent_estimate_monthly"]
+)
+@pytest.mark.parametrize(
+    ("sources", "values", "best", "rule"),
+    [
+        (("Legacy", "Zillow", "Redfin"), (7000, 8000, 8000), 8000, Rule.MOST_COMMON),
+        (("Legacy", "Manual Entry"), (7000, 8000), 8000, Rule.SOURCE_ORDER),
+    ],
+)
+def test_different_estimates_for_a_blank_follow_the_usual_order(
+    database: Engine,
+    field: str,
+    sources: tuple[str, ...],
+    values: tuple[int, ...],
+    best: int,
+    rule: Rule,
+) -> None:
+    send(database, {field: ""})
+    pairs = zip(sources, values, strict=True)
+    rows = [{"source": source, field: str(value)} for source, value in pairs]
+    saved = send(database, *rows)
+
+    house = the_house(database)
+    assert (getattr(house, field), house.status) == (best, "complete")
+    assert reviews(database) == []
+    [line] = history(database, field)
+    assert (line.to_value, line.rule) == (str(best), rule)
+    assert {
+        "rule": "different estimates settled",
+        "column": field,
+        "count": 1,
+    } in saved.details["fixes"]
 
 
 def test_two_new_rows_that_agree_fill_the_blank(database: Engine) -> None:
@@ -247,12 +303,19 @@ def test_later_rows_join_the_open_same_house_question(database: Engine) -> None:
     )
 
 
-def test_new_rows_that_differ_from_each_other_wait(database: Engine) -> None:
-    send(database, {"year_built": "", "zip": ""})
-    send(database, NEW, {**NEW, "record_id": "NEW2", "year_built": "2019"})
+@pytest.mark.parametrize(
+    ("field", "other"),
+    [("year_built", "2019"), ("lot_sqft", "9000"), ("property_type", "Townhouse")],
+)
+def test_new_rows_that_may_be_two_buildings_wait(
+    database: Engine, field: str, other: str
+) -> None:
+    send(database, {field: "", "zip": ""})
+    send(database, NEW, {**NEW, "record_id": "NEW2", field: other})
     [review] = reviews(database)
-    assert review.question == Question.SAME_HOUSE
-    assert (the_house(database).year_built, the_house(database).zip) == (None, None)
+    assert (review.question, review.field) == (Question.SAME_HOUSE, None)
+    house = the_house(database)
+    assert (getattr(house, field), house.zip) == (None, None)
 
 
 def test_a_row_that_fits_the_saved_house_is_not_held_up(database: Engine) -> None:
