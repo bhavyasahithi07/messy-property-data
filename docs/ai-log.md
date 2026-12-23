@@ -5,6 +5,18 @@ Facts only. Phase 7 turns this into the one-page AI log for the submission.
 ## Tool
 - Claude Code in VS Code, with Claude Opus 5.6. It is named in the commits it helped write.
 
+## Full history
+The full conversations, exported from the sessions Claude Code saved on Bhavya's computer.
+
+| Session, 23 December 2026 | What it covers |
+|---|---|
+| [Project creation](ai-history/1-project-creation.md) | Adding skills and project instructions |
+| [Planning](ai-history/2-planning.md) | Requirements, decisions and plan |
+| [Phase 1](ai-history/3-phase-1.md) | Empty app live |
+| [Phase 2](ai-history/4-phase-2.md) | Cleaning rules, and checking them again before phase 3 |
+
+Each file has Bhavya's messages, Claude's replies, and the commands with their output. The top of each file says what was left out.
+
 ## Phase 1: Empty app live
 - 23 December 2026, steps 1.1 to 1.6, commits `0050160` to `aeb4206`.
 - Bhavya checked the live site on a phone.
