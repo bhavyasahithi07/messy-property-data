@@ -1,0 +1,31 @@
+# AI log
+
+Facts only. Phase 7 turns this into the one-page AI log for the submission.
+
+## Tool
+- Claude Code in VS Code, with Claude Opus 5.6. It is named in the commits it helped write.
+
+## Phase 1: Empty app live
+- 23 December 2026, steps 1.1 to 1.6, commits `0050160` to `aeb4206`.
+- Bhavya checked the live site on a phone.
+
+## Phase 2: Cleaning rules
+23 December 2026. For each step, Claude proposed a plan and questions, Bhavya answered and added cases, and the tests were written and seen failing before the code.
+
+| Step | Commit | Cases Bhavya added | Backend tests after |
+|---|---|---|---|
+| 2.1 Format | `6c35ca7` | - | 78 |
+| 2.2 Address and city key | `79cd149` | 6 | 134 |
+| 2.3 Limits | `428c136` | 6 | 215 |
+| 2.4 Dates | `05eec70` | 6 | 259 |
+| 2.5 Merge and suggestions | `6760be3` | 5 | 317 |
+| 2.6 Whole-file run | `e0d06f2` | 5 | 364 |
+| 2.7 Unseen file | `447b347` | 4 | 398 |
+
+How the results were checked:
+- **Challenge file:** 187 rows, 120 houses, 68 complete, 37 with gaps and 15 for review. Every count matches `docs/requirements.md`.
+- **Answer key:** the 30 repeated houses were compared with the challenge's `properties.csv` on address, ZIP, beds, baths, sqft, lot size, year built and price. The only differences are the 3 price conflicts that wait for a person, and their suggestions equal the key.
+- **Fix counts:** the format, city and date fixes were also counted from the CSV text without using the app's rules. Both counts agree.
+- **Row order:** shuffling the rows gives the same houses.
+- **Unseen file:** the expected results were written by hand before the first run. All 12 tests passed on that run.
+- **Every step:** ruff, mypy, pytest, eslint, prettier, tsc and vitest passed before each commit.
