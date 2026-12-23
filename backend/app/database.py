@@ -5,7 +5,7 @@ CONNECT_TIMEOUT_SECONDS = 5
 
 
 def create_database_engine(url: SecretStr) -> Engine:
-    """Nothing connects here, so the app can start while the database is down."""
+    """Nothing connects here. The first query does."""
     return create_engine(
         url.get_secret_value(),
         # Render drops idle connections. This replaces a dead one before use.
