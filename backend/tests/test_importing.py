@@ -4,20 +4,20 @@ from datetime import date
 from decimal import Decimal
 
 import pytest
-from helpers import IMPORT_DATE, read_file
+from helpers import DATA, IMPORT_DATE, read_file, to_csv
 from sqlalchemy import Connection, Engine, event, func, select, text
 from sqlalchemy.exc import SQLAlchemyError
 
 from app import importing
 from app.database import Lock, wait_for_lock
 from app.errors import ApiError
-from app.importing import save_import
+from app.importing import import_csv
 from app.rules.merge import Question
 from app.tables import Base, Change, Import, Property, RawRow, Review
 
 
 def import_file(engine: Engine, name: str) -> int:
-    return save_import(engine, name, read_file(name), IMPORT_DATE)
+    return import_csv(engine, name, (DATA / name).read_bytes(), IMPORT_DATE)
 
 
 def count_rows(engine: Engine) -> dict[str, int]:
@@ -164,7 +164,7 @@ def test_waiting_and_rejected_rows_are_saved(database: Engine) -> None:
 
 def test_a_file_with_only_rejected_rows_is_saved(database: Engine) -> None:
     rows = [{**read_file("unseen.csv")[0], "address": ""}]
-    save_import(database, "small.csv", rows, IMPORT_DATE)
+    import_csv(database, "small.csv", to_csv(rows), IMPORT_DATE)
     assert count_rows(database) == {
         "imports": 1,
         "raw_rows": 1,

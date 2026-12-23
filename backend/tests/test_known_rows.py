@@ -6,10 +6,10 @@ from datetime import date
 from typing import Any
 
 import pytest
-from helpers import GOOD_ROW, IMPORT_DATE, read_file
+from helpers import GOOD_ROW, IMPORT_DATE, read_file, to_csv
 from sqlalchemy import Engine, Row, func, select
 
-from app.importing import save_import
+from app.importing import import_csv
 from app.tables import Base, Import, Property, RawRow
 
 MESSY = "messy-properties.csv"
@@ -24,7 +24,7 @@ def send(
 def send_rows(
     database: Engine, rows: list[dict[str, str]], day: date = IMPORT_DATE
 ) -> Row[Any]:
-    import_id = save_import(database, "file.csv", rows, day)
+    import_id = import_csv(database, "file.csv", to_csv(rows), day)
     with database.connect() as connection:
         return connection.execute(select(Import).where(Import.id == import_id)).one()
 

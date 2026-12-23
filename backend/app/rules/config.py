@@ -5,6 +5,34 @@ This is apart from app/settings.py so the rules never touch the database URL.
 
 from decimal import Decimal
 
+# Column names in a file. Capitals, spaces and underscores in them are ignored.
+REQUIRED_COLUMNS = ("address", "city", "state", "list_price", "sqft", "source")
+OPTIONAL_COLUMNS = (
+    "record_id",
+    "zip",
+    "property_type",
+    "beds",
+    "baths",
+    "year_built",
+    "lot_sqft",
+    "arv_estimate",
+    "repair_estimate",
+    "rent_estimate_monthly",
+    "days_listed",
+    "status",
+    "listed_date",
+)
+# We know these but don't use them, so the report doesn't mention them.
+UNUSED_COLUMNS = ("id",)
+
+MAX_FILE_MB = 5
+MAX_ROWS = 10_000
+# Longer than any real value. Without this, a broken row could crash the import.
+MAX_CELL_LENGTH = 300
+# A file is refused when more than this share of its rows is bad.
+MAX_BAD_SHARE = Decimal("0.30")
+MIN_ROWS_TO_JUDGE_FILE = 10
+
 # Cells that say "nothing here" in words. Compared in lower case.
 BLANK_WORDS = frozenset({"n/a", "null", "none", "-"})
 

@@ -53,6 +53,7 @@ Added in step 2.3:
 - **Wrong number of cells.** A row with more or fewer cells than the header is rejected, and the reason gives both numbers. Extra cells that are all empty are fine, because Excel often adds them. Added before step 3.2.
   - Why: an unquoted `$144,000` becomes two cells, and a missing value in the middle moves the rest to the left. Either way, values end up in the wrong columns and can look believable.
   - Turned down: treating the missing cells of a short row as blanks at the end.
+- **A value over 300 characters** in a column we use also rejects its row. It is usually a missing quote mark, and the database can't index a very long address. Added in step 3.4.
 
 **7. Ambiguous dates follow the clear dates with the same symbol in that file.** It takes at least 3 clear dates and no contradictions. Otherwise the date is blank.
 - Why: the file supplies its own evidence. In this file dashes are day first (25 of 25) and slashes are month first (19 of 19), but another file can differ.
@@ -107,6 +108,10 @@ Added in step 2.3:
 - Turned down: a preview that a person must confirm.
 - **A required column with no usable value in any row** also refuses the file, and the message names the column. Like the 30% limit, this applies to files of 10 rows or more. A smaller file goes through the normal rules. Added before step 3.2.
   - Why: a blank isn't impossible, so the challenge file with every price blank is only at 5% and would pass. All 120 houses would then wait for review.
+- Added in step 3.4:
+  - **Order of the checks:** file type and size, then column names and row count, then the number of cells, then the values. The first problem found is the one reported.
+  - **Two columns with the same name**, ignoring capitals, spaces and underscores, refuse the file. The message names both, and neither is picked.
+  - **Only UTF-8 is accepted,** with or without Excel's hidden mark. Older Excel files are refused with a message to save as "CSV UTF-8", because guessing the encoding could turn "Cañon City" into another name.
 
 **15. Importing the same file again is allowed, but known rows are skipped.** The report says "0 new, 187 already known". Rows are compared by their tidied contents, not `record_id`.
 - Why: one mechanism covers double clicks, refreshes and re-saved copies. Another partner's file could also start at R0001.

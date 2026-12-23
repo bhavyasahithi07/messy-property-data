@@ -76,9 +76,10 @@ class ReadFile:
 
     rows: tuple[CleanRow, ...]
     rejected: tuple[RejectedRow, ...]
-    fixes: tuple[Fix, ...]
+    # By row number.
+    fixes: dict[int, list[Fix]]
     blank: int
-    known: int
+    known: int = 0
 
 
 @dataclass(frozen=True)
@@ -98,31 +99,38 @@ def clean_file(originals: Sequence[Mapping[str, str]], import_date: date) -> Cle
 def read_file(
     originals: Sequence[Mapping[str, str]],
     import_date: date,
-    known: Container[int] = frozenset(),
+    problems: Mapping[int, str] | None = None,
 ) -> ReadFile:
-    """Read every row except the known ones, which are only counted."""
-    # Known rows still show how this file writes its dates.
+    """Read every row. A row with a problem is rejected without reading it."""
     evidence = learn_orders(row.get("listed_date", "") for row in originals)
     accepted: list[CleanRow] = []
     rejected: list[RejectedRow] = []
-    fixes: list[Fix] = []
-    blank_rows = known_rows = 0
+    fixes: dict[int, list[Fix]] = {}
+    blank_rows = 0
     for number, original in enumerate(originals, start=FIRST_ROW_NUMBER):
+        problem = (problems or {}).get(number)
+        if problem:
+            rejected.append(RejectedRow(number, f"row {number}", None, (problem,)))
+            continue
         if is_blank(original):
             blank_rows += 1
-            continue
-        if number in known:
-            known_rows += 1
             continue
         row = read_row(number, original, evidence, import_date)
         if isinstance(row, RejectedRow):
             rejected.append(row)
             continue
         accepted.append(row)
-        fixes.extend(row_fixes(original, row))
-    return ReadFile(
-        tuple(accepted), tuple(rejected), tuple(fixes), blank_rows, known_rows
-    )
+        fixes[number] = row_fixes(original, row)
+    return ReadFile(tuple(accepted), tuple(rejected), fixes, blank_rows)
+
+
+def drop_known(file: ReadFile, known: Container[int]) -> ReadFile:
+    """Leave out the rows we already have, and count them."""
+    rows = tuple(row for row in file.rows if row.origin.number not in known)
+    rejected = tuple(row for row in file.rejected if row.number not in known)
+    dropped = len(file.rows) + len(file.rejected) - len(rows) - len(rejected)
+    fixes = {row.origin.number: file.fixes[row.origin.number] for row in rows}
+    return ReadFile(rows, rejected, fixes, file.blank, dropped)
 
 
 def is_blank(original: Mapping[str, str]) -> bool:
@@ -154,7 +162,7 @@ def make_report(
     waiting = sum(len(house.rows) - 1 for house in undecided)
     waiting += sum(len(update.placement.waiting) for update in updates)
     fixes = [
-        *file.fixes,
+        *(fix for row_fixes in file.fixes.values() for fix in row_fixes),
         *(fix for house in houses for fix in house_fixes(house)),
         *(
             fix

@@ -1,6 +1,6 @@
 """Clean a file and save everything about it, or nothing at all."""
 
-from collections.abc import Iterable, Mapping, Sequence
+from collections.abc import Iterable
 from datetime import date
 from http import HTTPStatus
 
@@ -8,20 +8,22 @@ from psycopg.errors import LockNotAvailable
 from sqlalchemy import Connection, Engine, insert, select, text
 from sqlalchemy.exc import OperationalError
 
+from app.csv_file import CsvRow, read_csv
 from app.database import Lock, wait_for_lock
 from app.errors import ApiError
-from app.import_details import make_details
+from app.file_checks import check_rows
+from app.import_details import ImportDetails, make_details
 from app.rules.address import HouseKey
 from app.rules.clean_file import (
     FIRST_ROW_NUMBER,
     CleanFile,
     Report,
-    is_blank,
+    drop_known,
     match_houses,
     may_be_two_houses,
     read_file,
 )
-from app.rules.fingerprint import find_known, fingerprint
+from app.rules.fingerprint import find_known, fingerprint, fingerprint_cells
 from app.rules.history import HistoryLine, house_history, row_history
 from app.rules.later import new_reviews
 from app.saved_houses import add_houses, load_houses, save_updates
@@ -31,42 +33,51 @@ from app.tables import Change, Import, RawRow, RowResult
 # How long an import waits for the one before it.
 LONGEST_WAIT = "30s"
 
-# The untouched text of each row, by its number in the file.
-type Originals = dict[int, Mapping[str, str]]
+# Each row of the file by its number.
+type Rows = dict[int, CsvRow]
 type HouseIds = dict[HouseKey, int]
 
 
-def save_import(
-    engine: Engine,
-    file_name: str,
-    rows: Sequence[Mapping[str, str]],
-    import_date: date,
+def import_csv(
+    engine: Engine, file_name: str, content: bytes, import_date: date
 ) -> int:
-    originals = dict(enumerate(rows, start=FIRST_ROW_NUMBER))
+    csv = read_csv(file_name, content)
+    rows = dict(enumerate(csv.rows, start=FIRST_ROW_NUMBER))
+    read = read_file(
+        [row.cells for row in csv.rows],
+        import_date,
+        {number: row.problem for number, row in rows.items() if row.problem},
+    )
+    check_rows(csv, read)
     fingerprints = {
-        number: fingerprint(original)
-        for number, original in originals.items()
-        if not is_blank(original)
+        number: row_fingerprint(row) for number, row in rows.items() if not row.is_blank
     }
     # Leaving this block by any error undoes everything saved inside it.
     with engine.begin() as connection:
         wait_for_turn(connection)
         saved_rows = load_known(connection, fingerprints.values())
-        read = read_file(rows, import_date, find_known(fingerprints, saved_rows))
+        read = drop_known(read, find_known(fingerprints, saved_rows))
         saved = load_houses(connection, {row.key for row in read.rows})
         file = match_houses(read, saved.by_address)
 
-        import_id = save_counts(connection, file_name, import_date, file.report)
+        details = make_details(file.report, csv.skipped_columns, csv.missing_columns)
+        import_id = save_counts(
+            connection, file_name, import_date, file.report, details
+        )
         house_ids = save_houses(connection, file)
         owners = find_owners(file, house_ids)
-        new_ids = save_raw_rows(
-            connection, import_id, originals, fingerprints, file, owners
-        )
+        new_ids = save_raw_rows(connection, import_id, rows, fingerprints, file, owners)
         row_ids = {**saved.row_ids, **new_ids}
         save_reviews(connection, file, house_ids, row_ids)
         save_updates(connection, file.updates, row_ids)
-        save_changes(connection, originals, file, house_ids, owners, row_ids)
+        save_changes(connection, rows, file, house_ids, owners, row_ids)
     return import_id
+
+
+def row_fingerprint(row: CsvRow) -> str:
+    if row.problem:
+        return fingerprint_cells(str(text) for text in row.original.values())
+    return fingerprint(row.cells)
 
 
 def wait_for_turn(connection: Connection) -> None:
@@ -94,7 +105,11 @@ def load_known(connection: Connection, fingerprints: Iterable[str]) -> set[str]:
 
 
 def save_counts(
-    connection: Connection, file_name: str, import_date: date, report: Report
+    connection: Connection,
+    file_name: str,
+    import_date: date,
+    report: Report,
+    details: ImportDetails,
 ) -> int:
     values = {
         "file_name": file_name,
@@ -106,7 +121,7 @@ def save_counts(
         "rows_rejected": report.rejected,
         "rows_known": report.known,
         "rows_blank": report.blank_rows,
-        "details": make_details(report).model_dump(),
+        "details": details.model_dump(),
     }
     return connection.scalars(insert(Import).values(values).returning(Import.id)).one()
 
@@ -134,7 +149,7 @@ def find_owners(file: CleanFile, house_ids: HouseIds) -> dict[int, tuple[int, st
 def save_raw_rows(
     connection: Connection,
     import_id: int,
-    originals: Originals,
+    rows: Rows,
     fingerprints: dict[int, str],
     file: CleanFile,
     owners: dict[int, tuple[int, str]],
@@ -163,7 +178,7 @@ def save_raw_rows(
             {
                 "import_id": import_id,
                 "row_number": number,
-                "original": dict(originals[number]),
+                "original": rows[number].original,
                 "fingerprint": fingerprints[number],
                 **result,
             }
@@ -186,7 +201,7 @@ def save_reviews(
 
 def save_changes(
     connection: Connection,
-    originals: Originals,
+    rows: Rows,
     file: CleanFile,
     house_ids: HouseIds,
     owners: dict[int, tuple[int, str]],
@@ -195,7 +210,7 @@ def save_changes(
     lines: list[tuple[int, HistoryLine]] = []
     for row in file.rows:
         house_id, _ = owners[row.origin.number]
-        fixes = row_history(originals[row.origin.number], row)
+        fixes = row_history(rows[row.origin.number].cells, row)
         lines += [(house_id, line) for line in fixes]
     for house in file.houses:
         lines += [(house_ids[house.key], line) for line in house_history(house)]

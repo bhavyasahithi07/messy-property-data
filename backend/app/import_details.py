@@ -38,9 +38,13 @@ class ImportDetails(BaseModel):
     future_dates: int
     unrecognised_cities: int
     differs_from_saved: int
+    skipped_columns: list[str]
+    missing_columns: list[str]
 
 
-def make_details(report: Report) -> ImportDetails:
+def make_details(
+    report: Report, skipped_columns: list[str], missing_columns: list[str]
+) -> ImportDetails:
     best_first = sorted(
         report.clean_by_source.items(), key=lambda item: share(item[1]), reverse=True
     )
@@ -72,6 +76,8 @@ def make_details(report: Report) -> ImportDetails:
         future_dates=report.future_dates,
         unrecognised_cities=report.unrecognised_cities,
         differs_from_saved=report.differs_from_saved,
+        skipped_columns=skipped_columns,
+        missing_columns=missing_columns,
     )
 
 

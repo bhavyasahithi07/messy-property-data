@@ -7,7 +7,7 @@ day of the import, so the same row could otherwise look new a year later.
 
 import hashlib
 import json
-from collections.abc import Callable, Container, Mapping
+from collections.abc import Callable, Container, Iterable, Mapping
 
 from app.rules.address import read_address, read_city
 from app.rules.format import (
@@ -68,6 +68,12 @@ def fingerprint(original: Mapping[str, str]) -> str:
         cell = original.get(column, "")
         # Text we can't read is kept as it is, so two unreadable rows stay apart.
         values.append(tidy(cell) or read_text(cell).value)
+    return hashlib.sha256(json.dumps(values).encode()).hexdigest()
+
+
+def fingerprint_cells(cells: Iterable[str]) -> str:
+    """For a row we can't match to its columns."""
+    values = ["no columns", *(cell.strip() for cell in cells)]
     return hashlib.sha256(json.dumps(values).encode()).hexdigest()
 
 

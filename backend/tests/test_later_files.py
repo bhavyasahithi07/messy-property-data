@@ -6,17 +6,17 @@ from decimal import Decimal
 from typing import Any
 
 import pytest
-from helpers import GOOD_ROW, IMPORT_DATE
+from helpers import GOOD_ROW, IMPORT_DATE, to_csv
 from sqlalchemy import Engine, Row, insert, select, update
 
-from app.importing import save_import
+from app.importing import import_csv
 from app.rules.merge import Question, Rule
 from app.tables import Change, Import, Property, RawRow, Review
 
 
 def send(database: Engine, *changes: dict[str, str]) -> Row[Any]:
     rows = [{**GOOD_ROW, **change} for change in changes]
-    import_id = save_import(database, "file.csv", rows, IMPORT_DATE)
+    import_id = import_csv(database, "file.csv", to_csv(rows), IMPORT_DATE)
     with database.connect() as connection:
         return connection.execute(select(Import).where(Import.id == import_id)).one()
 

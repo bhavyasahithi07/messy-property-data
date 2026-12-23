@@ -1,6 +1,8 @@
 """Shared by the row, merge and whole-file tests."""
 
 import csv
+import io
+from collections.abc import Sequence
 from datetime import date
 from pathlib import Path
 
@@ -35,6 +37,16 @@ GOOD_ROW = {
 def read_file(name: str) -> list[dict[str, str]]:
     with (DATA / name).open(encoding="utf-8", newline="") as file:
         return list(csv.DictReader(file))
+
+
+def to_csv(rows: Sequence[dict[str, str]]) -> bytes:
+    """The rows as an uploaded file, with every column any of them has."""
+    columns = list(dict.fromkeys(name for row in rows for name in row))
+    text = io.StringIO(newline="")
+    writer = csv.DictWriter(text, columns, restval="")
+    writer.writeheader()
+    writer.writerows(rows)
+    return text.getvalue().encode()
 
 
 def clean(cells: list[dict[str, str]]) -> list[CleanRow]:
