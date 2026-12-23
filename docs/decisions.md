@@ -1,0 +1,117 @@
+# Decisions
+
+Bhavya made each decision in a planning session on 23 December 2026. Most of the reasons were drafted by Claude and approved with the plan. Row numbers such as R0075 refer to the challenge file.
+
+Phase 7 turns this into the one-page decision log for the submission.
+
+## Matching houses
+
+**1. Two rows are the same house when street, unit, city and state match after tidying. `id` is ignored.**
+- Why: id P118 is three houses in three cities. No address in the file has two ids.
+- Turned down: matching on `id`, or on building facts. Many different addresses have identical numbers, such as R0053 and R0074.
+
+**2. If year built, lot size or property type clash at one address, a person decides.** Blanks don't clash.
+- Why: a wrong merge can't be undone, but a review takes seconds.
+- Turned down: merging anyway, or always keeping two houses.
+
+**3. Close spellings are flagged, never merged.** House number, unit, city and state must match, and the street name must be at least 85% similar.
+- Why: it catches "5244 Sycamroe St" without AI and without wrong merges.
+- Turned down: ignoring typos, or merging them automatically.
+- First to be cut if time runs short.
+
+## Fix, flag or reject
+
+**4. The app fixes only what it has evidence for.** That means format, known city spellings, and gaps that another row for the same house can fill. A borrowed value records which row it came from.
+- Why: R0082's ZIP is 6414, which could be 64147 or 64148. A wrong ZIP that looks right is worse than a blank.
+- Turned down: format fixes only, or filling in best guesses.
+
+**5. Values are judged at two levels.**
+
+| Field | Impossible | Suspicious |
+|---|---|---|
+| Price | below $5,000, or $9,999,999 and above | under 30% or over 150% of ARV |
+| Sqft | below 300, or above 20,000 | 300 to 500, or 10,000 to 20,000 |
+
+ARV has the same impossible limits as price. If it is missing or impossible, the comparison is skipped.
+- Why: fixed limits are easy to explain, and the ARV check catches prices that don't fit the house. All 20 bad prices and sizes in the file are caught, with no false alarms.
+- Turned down: comparing with the rest of the file, because the same row could pass in one file and fail in another.
+
+**6. A row is rejected only when street, city or state is missing.** The report shows how many were rejected and why, so nothing disappears silently.
+- Why: without an address we can't tell which house it is. Rows with bad values can still be repaired or reviewed.
+- Turned down: never rejecting, or rejecting any row with an impossible value.
+
+**7. Ambiguous dates follow the clear dates with the same symbol in that file.** It takes at least 3 clear dates and no contradictions. Otherwise the date is blank.
+- Why: the file supplies its own evidence. In this file dashes are day first (25 of 25) and slashes are month first (19 of 19), but another file can differ.
+- Turned down: one fixed reading for every file, or reviewing all 39.
+
+**8. A date after the import day is left blank and counted.**
+- Why: a listing can't start in the future, and a date isn't worth a review.
+
+## When sources disagree
+
+**9. It depends on the field.** For price and building facts, a person decides with the help of a suggestion. For listed date, status and days listed, the row with the latest valid date wins.
+- Why: all 30 repeated houses differ on listed date, but only 3 have a real price conflict. Taking all three listing fields from one row means they describe the same moment.
+- Turned down: a person deciding everything, or a source winning automatically.
+
+**10. The suggestion is the value most rows agree on. Source order breaks ties.**
+- Price: partner feed, agent, manual, legacy, county.
+- Building facts: county, partner feed, agent, manual, legacy.
+- Why: agents and partners handle asking prices, while county records hold ownership and tax facts. In all three price conflicts, the suggestion matches the challenge's clean reference file. Three cases is thin evidence, so it stays a suggestion.
+
+## Human review
+
+**11. The queue holds price and sqft problems, suspicious values, and conflicts in building facts.** Missing beds, baths or ZIP are only marked on the record.
+- Why: price and sqft decide what a house is worth. This gives 15 reviews instead of 52.
+- Turned down: reviewing everything, or price only.
+
+**12. Approving an impossible value needs a written reason.** An edit outside the limits needs one too. Approve is switched off when there is no value at all.
+- Why: a real $12 million house is possible, but a $12 house shouldn't be one click away.
+
+**13. History shows a typed name for people and the rule name for automatic changes.**
+- Why: it tells people apart without logins. Names are not verified, and real use would need logins.
+
+## Importing safely
+
+**14. A file is refused if a required column is missing, or if over 30% of its rows are impossible or rejected.** The 30% limit applies to files of 10 rows or more.
+- Why: a limit works even when nobody reads a preview. The challenge file is at 10%. If price and sqft were swapped, it would be near 100%.
+- Turned down: a preview that a person must confirm.
+
+**15. Importing the same file again is allowed, but known rows are skipped.** The report says "0 new, 187 already known". Rows are compared by their tidied contents, not `record_id`.
+- Why: one mechanism covers double clicks, refreshes and re-saved copies. Another partner's file could also start at R0001.
+- Turned down: refusing the file, or replacing the first import.
+
+**16. When a later file has a new value for a known house, only values not already ruled out go to review.** The saved price stays in place, and in the export, until someone decides.
+- Why: real price cuts get through, and nobody is asked the same question twice.
+- Turned down: the new file always winning, or never winning.
+- Until this is built, the saved price stays and the report counts the new one as "differs from saved record". Second to be cut if time runs short.
+
+## Results
+
+**17. The quality number is clean on arrival.** It is the share of new rows with no missing or impossible price, sqft, beds, baths or ZIP, shown overall and by source.
+- Why: it measures the cause, so the manager knows which source to call. Re-importing a file can't move it.
+- Turned down: share of complete houses, share of filled cells, or a weighted score.
+- Limit: it can't see a wrong price that looks believable.
+
+**18. The export holds complete houses and those with only small gaps, with a `missing_fields` column.** Houses waiting for review are left out, and the button says how many.
+- Why: useful data isn't held back, and unsettled prices don't leak out.
+- Turned down: complete houses only, everything with a status, or no export until the queue is empty.
+
+## Building and showing it
+
+**19. After the live app and the rules, each feature is built fully: tables, API and screen.**
+- Why: there is something to click from phase 3 onward. The first plan had no usable screen until phase 5.
+
+**20. The report is the first screen. The live site starts empty and has a "Clear demo data" button.** Clearing needs `CLEAR` typed.
+- Why: known rows are skipped, so without a reset a second evaluator would only see "0 new".
+- Cost: anyone with the link can clear the site.
+
+## Smaller defaults
+- State must be a US code or full state name. Anything else counts as missing.
+- Beds or baths outside 0 to 20, and year built outside 1700 to next year, are treated as missing and logged.
+- ZIP+4 is stored as 5 digits. The original is kept.
+- A city not on the spelling list is tidied, kept and counted as "unrecognised".
+- An unknown source is kept and ranked last.
+- A later file with a good value fills a gap and closes that review. A new impossible value never questions a good one.
+- "Same house" keeps the saved building facts. "Different houses" creates a second record at that address.
+- A house rejected by a person stays rejected if it appears in a later file.
+- Exported cells starting with `=`, `+`, `-` or `@` are made safe so a spreadsheet can't run them.
