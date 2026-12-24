@@ -49,8 +49,16 @@ export type HouseList = z.infer<typeof listSchema>;
 export type House = z.infer<typeof houseSchema>;
 export type HistoryEntry = z.infer<typeof historySchema>;
 
-export function getHouses(signal: AbortSignal): Promise<HouseList> {
-  return getJson("/api/houses", listSchema, signal);
+/** `query` is the text after the question mark, such as "search=oak". */
+export function getHouses(
+  query: string,
+  signal: AbortSignal,
+): Promise<HouseList> {
+  return getJson(
+    query ? `/api/houses?${query}` : "/api/houses",
+    listSchema,
+    signal,
+  );
 }
 
 export function getExport(): Promise<Blob> {

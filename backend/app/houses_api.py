@@ -1,13 +1,14 @@
 from http import HTTPStatus
 from typing import Annotated
 
-from fastapi import APIRouter, Path, Request, Response
+from fastapi import APIRouter, Path, Query, Request, Response
 from sqlalchemy import Engine
 
 from app.errors import ApiError
 from app.export import ExportCounts, count_export, write_export
 from app.house_reports import HouseList, HouseReport, list_houses, read_house
 from app.imports_api import LARGEST_ID
+from app.typed_text import tidy_typed
 
 router = APIRouter(prefix="/api/houses")
 
@@ -17,10 +18,12 @@ class HousesOut(HouseList):
 
 
 @router.get("")
-def show_houses(request: Request) -> HousesOut:
+def show_houses(
+    request: Request, search: Annotated[str, Query(max_length=200)] = ""
+) -> HousesOut:
     engine: Engine = request.app.state.engine
     with engine.connect() as connection:
-        found = list_houses(connection)
+        found = list_houses(connection, tidy_typed(search))
         export = count_export(connection)
     return HousesOut(total=found.total, houses=found.houses, export=export)
 

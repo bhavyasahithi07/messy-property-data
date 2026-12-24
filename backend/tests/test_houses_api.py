@@ -145,3 +145,58 @@ def test_a_house_that_does_not_exist(client: TestClient, number: int) -> None:
     assert response.json()["message"] == (
         "This house doesn't exist. It may have been cleared. Go back to the list."
     )
+
+
+# Search
+
+
+def addresses(client: TestClient, **params: str) -> list[str]:
+    return [house["address"] for house in list_houses(client, **params)["houses"]]
+
+
+@pytest.mark.parametrize(
+    ("search", "found"),
+    [
+        ("oak", ["12 Oak St, Dallas, TX", "12 Oak St Unit A, Houston, TX"]),
+        ("DALLAS", ["9 Elm Ave, Dallas, TX", "12 Oak St, Dallas, TX"]),
+        ("12 oak street, dallas", ["12 Oak St, Dallas, TX"]),
+        ("houston unit a", ["12 Oak St Unit A, Houston, TX"]),
+        ("%", []),
+        ("_", []),
+        ("nowhere", []),
+        ("\x00oak dallas", ["12 Oak St, Dallas, TX"]),
+    ],
+)
+def test_search_by_address_or_city(
+    client: TestClient, database: Engine, search: str, found: list[str]
+) -> None:
+    send(
+        database,
+        {"address": "12 Oak St"},
+        {"address": "12 Oak St Unit A", "city": "Houston"},
+        {"address": "9 Elm Ave"},
+    )
+    assert set(addresses(client, search=search)) == set(found)
+    assert list_houses(client, search=search)["total"] == len(found)
+    assert list_houses(client, search="  ")["total"] == 3
+
+
+def test_search_looks_past_the_first_100(client: TestClient, database: Engine) -> None:
+    send_messy(database)
+    first_100 = {house["address"] for house in list_houses(client)["houses"]}
+    # Every house of the city that comes last can still be found.
+    in_memphis = addresses(client, search="memphis")
+    assert in_memphis
+    assert not first_100.issuperset(in_memphis)
+
+
+def test_a_very_long_search_is_refused(client: TestClient) -> None:
+    response = client.get("/api/houses", params={"search": "x" * 201})
+    assert (response.status_code, response.json()["code"]) == (422, "invalid_input")
+
+
+def test_search_does_not_change_the_export_counts(
+    client: TestClient, database: Engine
+) -> None:
+    send(database, {})
+    assert list_houses(client, search="nowhere")["export"]["ready"] == 1

@@ -5,8 +5,10 @@ from datetime import datetime
 from typing import Any, cast
 
 from pydantic import BaseModel
-from sqlalchemy import Connection, Row, func, select
+from sqlalchemy import ColumnElement, Connection, Row, func, literal, or_, select
 
+from app.rules.address import short_form
+from app.rules.config import STREET_TYPES
 from app.rules.fixes import FixRule, as_text
 from app.rules.rows import Field
 from app.saved_houses import column_name, to_value
@@ -81,7 +83,30 @@ def blank_fields(house: Row[Any]) -> list[Field]:
     return [field for field in Field if value_text(house, field) is None]
 
 
-def list_houses(connection: Connection) -> HouseList:
+def matches(search: str) -> list[ColumnElement[bool]]:
+    """Every word has to be somewhere in the address."""
+    # "Unit " joined to a blank unit is blank, and concat_ws skips it.
+    address = func.concat_ws(
+        " ",
+        Property.street,
+        literal("Unit ").concat(Property.unit),
+        Property.city,
+        Property.state,
+    )
+    # Saved streets are short, so "street" has to find "St" as well.
+    return [
+        or_(
+            *(
+                address.icontains(form, autoescape=True)
+                for form in {word, short_form(word, STREET_TYPES) or word}
+            )
+        )
+        for word in search.replace(",", " ").split()
+    ]
+
+
+def list_houses(connection: Connection, search: str = "") -> HouseList:
+    wanted = matches(search)
     open_questions = (
         select(func.count(Review.id))
         .where(Review.property_id == Property.id, Review.decision.is_(None))
@@ -90,12 +115,16 @@ def list_houses(connection: Connection) -> HouseList:
     )
     found = connection.execute(
         select(Property, open_questions.label("open_questions"))
+        .where(*wanted)
         .order_by(Property.city, Property.street, Property.unit, Property.id)
         .limit(HOUSES_SHOWN)
     ).all()
     rows = cast(Sequence[Row[Any]], found)
     return HouseList(
-        total=connection.scalar(select(func.count()).select_from(Property)) or 0,
+        total=connection.scalar(
+            select(func.count()).select_from(Property).where(*wanted)
+        )
+        or 0,
         houses=[
             HouseSummary(
                 id=row.id,

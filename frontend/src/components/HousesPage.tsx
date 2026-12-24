@@ -1,54 +1,49 @@
-import { Link } from "react-router";
-import { getHouses } from "../api/houses";
-import { useLoad } from "../useLoad";
-import { counted, formatNumber, valueOrBlank } from "../words";
-import { DataTable } from "./DataTable";
-import { ErrorBox } from "./ErrorBox";
-import { ExportPanel } from "./ExportPanel";
-import { LoadingBox } from "./LoadingBox";
-import { StatusBadge } from "./StatusBadge";
+import { type SyntheticEvent, useState } from "react";
+import { useSearchParams } from "react-router";
+import { plainButton, textInput } from "../styles";
+import { HouseResults } from "./HouseResults";
 
 export function HousesPage() {
-  const { state, retry } = useLoad("houses", getHouses);
+  // In the address, so a refresh or a shared link keeps it.
+  const [params, setParams] = useSearchParams();
+  const search = params.get("search") ?? "";
+  const [typed, setTyped] = useState(search);
 
-  if (state.kind === "loading") return <LoadingBox what="the houses" />;
-  if (state.kind === "error") {
-    return <ErrorBox error={state.error} onRetry={retry} />;
+  function change(name: string, value: string) {
+    const next = new URLSearchParams(params);
+    if (value) next.set(name, value);
+    else next.delete(name);
+    setParams(next);
   }
 
-  const { total, houses } = state.data;
-  if (total === 0) {
-    return <p>No houses yet. Upload a CSV on the report page first.</p>;
+  function runSearch(event: SyntheticEvent) {
+    event.preventDefault();
+    change("search", typed.trim());
   }
+
   return (
     <div className="space-y-6">
-      <ExportPanel counts={state.data.export} />
-      <DataTable
-        title={counted(total, "house", "houses")}
-        columns={["Address", "Status", "Price", "Sqft", "Beds", "Baths"]}
-        rows={houses.map((house) => ({
-          key: house.id,
-          cells: [
-            <Link
-              key="link"
-              to={`/houses/${String(house.id)}`}
-              className="text-blue-700 underline"
-            >
-              {house.address}
-            </Link>,
-            <StatusBadge key="status" status={house.status} />,
-            valueOrBlank("list_price", house.list_price),
-            valueOrBlank("sqft", house.sqft),
-            valueOrBlank("beds", house.beds),
-            valueOrBlank("baths", house.baths),
-          ],
-        }))}
-      />
-      {houses.length < total && (
-        <p className="text-slate-600">
-          {`Showing the first ${formatNumber(houses.length)}.`}
-        </p>
-      )}
+      <form onSubmit={runSearch} role="search">
+        <label htmlFor="house-search" className="font-medium">
+          Search by address or city
+        </label>
+        <div className="mt-1 flex gap-2">
+          <input
+            id="house-search"
+            type="search"
+            value={typed}
+            maxLength={200}
+            onChange={(event) => {
+              setTyped(event.target.value);
+            }}
+            className={textInput}
+          />
+          <button type="submit" className={`${plainButton} shrink-0`}>
+            Search
+          </button>
+        </div>
+      </form>
+      <HouseResults query={params.toString()} />
     </div>
   );
 }

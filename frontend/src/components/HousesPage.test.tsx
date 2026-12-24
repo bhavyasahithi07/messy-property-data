@@ -43,6 +43,37 @@ test("says when there are no houses", async () => {
   await screen.findByText(/No houses yet/);
 });
 
+test("searches by address or city, and keeps the search in the address", async () => {
+  stubApi({
+    "GET /api/houses": [() => Response.json(houseList)],
+    "GET /api/houses?search=atlanta+oak": [
+      () => Response.json({ ...houseList, total: 2 }),
+    ],
+  });
+  openApp("/houses");
+  await screen.findByRole("table", { name: "120 houses" });
+  fireEvent.change(screen.getByLabelText("Search by address or city"), {
+    target: { value: " atlanta oak " },
+  });
+  fireEvent.click(screen.getByRole("button", { name: "Search" }));
+  await screen.findByRole("table", { name: "2 houses" });
+  expect(screen.queryByText(/Showing the first/)).toBeNull();
+});
+
+test("a search survives a refresh, and says when nothing matches", async () => {
+  stubApi({
+    "GET /api/houses?search=nowhere": [
+      () => Response.json({ ...houseList, total: 0, houses: [] }),
+    ],
+  });
+  openApp("/houses?search=nowhere");
+  await screen.findByText("No houses match. Try fewer or other words.");
+  const input = screen.getByLabelText<HTMLInputElement>(
+    "Search by address or city",
+  );
+  expect(input.value).toBe("nowhere");
+});
+
 test("an error in the list can be tried again", async () => {
   stubApi({ "GET /api/houses": [down, () => Response.json(houseList)] });
   openApp("/houses");
