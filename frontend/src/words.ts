@@ -54,7 +54,9 @@ export function formatValue(field: string, value: string): string {
 
 /** For a value of one house. History can hold several values as one text. */
 export function valueOrBlank(field: string, value: string | null): string {
-  return value === null ? "blank" : formatValue(field, value);
+  if (value === null) return "blank";
+  // Quotes show a space that was removed. Without them both sides look equal.
+  return value === value.trim() ? formatValue(field, value) : `"${value}"`;
 }
 
 const STATUS_NAMES: Record<string, string> = {

@@ -68,6 +68,20 @@ test("a card shows the reason, each source's value and the suggestion", async ()
   within(card).getByText(/comes before County Records/);
 });
 
+test("rows with the same value can each be picked", async () => {
+  const [first, second] = priceQuestion.options;
+  if (!first || !second) throw new Error("The question has two options");
+  const options = [first, { ...first, name: "R0142" }, second];
+  stubApi({ "GET /api/reviews": [queueOf({ ...priceQuestion, options })] });
+  openApp("/review");
+  await screen.findByText(priceQuestion.reason);
+  const checked = () =>
+    screen.getAllByRole<HTMLInputElement>("radio").map((r) => r.checked);
+  expect(checked()).toEqual([true, false, false]);
+  fireEvent.click(screen.getByLabelText(/R0142/));
+  expect(checked()).toEqual([false, true, false]);
+});
+
 test("the name is asked once, and nothing can be answered without it", async () => {
   stubApi({ "GET /api/reviews": [queueOf(priceQuestion)] });
   const { unmount } = openApp("/review");

@@ -97,6 +97,11 @@ Added in step 2.3:
 
 **12. Approving an impossible value needs a written reason.** An edit outside the limits needs one too. Approve is switched off when there is no value at all.
 - Why: a real $12 million house is possible, but a $12 house shouldn't be one click away.
+- Added in phase 4:
+  - An edit needs a reason when the value is impossible or suspicious. Approving a suspicious value doesn't, because the card already shows why it looks wrong.
+  - Some values are refused even with a reason: text that isn't a number, numbers below 0 or of a billion and more, and half a bedroom.
+  - Rejecting a house closes its open questions about values. A same-house question stays open, because the waiting row may be a building that isn't rejected.
+  - Answers take turns with imports, so a file and a person can't change one house at the same time.
 
 **13. History shows a typed name for people and the rule name for automatic changes.**
 - Why: it tells people apart without logins. Names are not verified, and real use would need logins.
@@ -170,6 +175,7 @@ Added in step 2.3:
 **20. The report is the first screen. The live site starts empty and has a "Clear demo data" button.** Clearing needs `CLEAR` typed.
 - Why: known rows are skipped, so without a reset a second evaluator would only see "0 new".
 - Cost: anyone with the link can clear the site.
+- Import and question numbers are never used again after a clear, so a page left open can't answer a new question by mistake.
 - Added in steps 3.5 and 3.6:
   - **"Need you" is counted live,** in total and from the shown file. The other numbers stay as they were on the day of the import.
   - **"Fixed automatically" counts repaired values only.** The history has more lines, because it also records newer listings and unusable values left blank. For the challenge file on 23 December 2026 that is 440 fixes and 42 other lines, 482 in all.
@@ -190,5 +196,8 @@ Added in step 2.3:
 - Extra quotes around a value are ignored. Accents are kept, so "Cañon City" and "Canon City" are different cities.
 - A later file with a good value fills a gap and closes that review. A new impossible value never questions a good one.
 - "Same house" keeps the saved building facts. "Different houses" creates a second record at that address.
+  - When no facts are saved yet, "same house" takes the most common value, then source order.
+  - After "different houses", a row that fits both buildings is asked about again. Its card has one button per building.
+  - The waiting rows are read again from their original text, with the day order learned from their own file.
 - A house rejected by a person stays rejected if it appears in a later file.
 - Exported cells starting with `=`, `+`, `-` or `@` are made safe so a spreadsheet can't run them.

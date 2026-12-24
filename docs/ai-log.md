@@ -65,3 +65,21 @@ How the results were checked:
 - **Live site:** the messy file gave 187 rows, 120 houses, 15 for review and 57%. The same file again gave 0 new and 187 known.
 - **All or nothing:** a crash and a lost connection were forced at each save step, and nothing was saved. In the Docker container, a browser refreshed the page during three uploads, and no import was half saved.
 - **Screen:** checked in Chrome at 360 px and 1280 px wide, in the Docker container.
+
+## Phases 4 and 5: Review, houses, export and clear
+23 December 2026. Bhavya listed six features and asked for one plan. Claude pointed out two places where the list and the decisions differed (edits outside the limits, and how to confirm a clear), and Bhavya chose. Claude then built all six without stopping.
+
+| Feature | Commit |
+|---|---|
+| Review queue | `41376a2` |
+| Houses and history | `09f8c4a` |
+| Export | `5cac92a` |
+| Clear | `19f9ffb` |
+| Search | `31217d2` |
+| Filter | `947ce88` |
+
+How the results were checked:
+- **Tests:** 774 backend and 59 frontend tests pass.
+- **Answer key:** 27 of the 30 repeated houses are in the first export, and their ZIP, beds, baths, sqft, year built and price equal the challenge's `properties.csv`. The other 3 wait for a person.
+- **Browser:** in the Docker container, Chrome approved, edited and rejected questions, answered a same-house question, searched, filtered, exported and cleared, at phone and laptop size.
+- **Looking at the screens** showed two problems the tests had missed: a removed space was invisible in the history, and rows with the same price could not be picked separately.

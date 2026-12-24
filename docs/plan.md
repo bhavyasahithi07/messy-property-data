@@ -10,9 +10,9 @@ Time boxes are limits for focused time, not predictions. They total 5 h 45 min w
 - [x] 0. Plan
 - [x] 1. Empty app live (45 min)
 - [x] 2. Cleaning rules (60 min)
-- [ ] 3. Import and report (75 min)
-- [ ] 4. Review and history (75 min)
-- [ ] 5. Export and clear (30 min)
+- [x] 3. Import and report (75 min)
+- [x] 4. Review and history (75 min)
+- [x] 5. Export and clear (30 min)
 - [ ] 6. If time allows
 - [ ] 7. Finish (60 min)
 
@@ -114,6 +114,7 @@ Plain functions in `backend/app/rules/`, with no database or API code.
 |---|---|
 | 5.1 Export API and button | 105 rows after import. `missing_fields` is right. Waiting and rejected houses are left out. Formula-like cells are safe. |
 | 5.2 Clear demo data | Without `CLEAR`, it is refused and nothing is deleted. With it, all tables are empty and a new import works. |
+| 5.3 Search and filter houses, added by Bhavya | Address or city, in any capitals. Complete, has gaps, needs review and rejected give 68, 37, 15 and 0 for the messy file. |
 
 ## Phase 6: If time allows
 Start only if phase 5 is done by 4 h 30 min. Do them in this order.

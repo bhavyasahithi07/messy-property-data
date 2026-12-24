@@ -14,7 +14,14 @@ type Props = {
 export function ValueChoices({ review, isOff, send, reasonField }: Props) {
   const id = useId();
   const field = review.field ?? "";
-  const [chosen, setChosen] = useState(review.suggested_value);
+  // By position, because several rows can have the same value.
+  const [position, setPosition] = useState(() =>
+    review.options.findIndex(
+      (option) =>
+        option.value !== null && option.value === review.suggested_value,
+    ),
+  );
+  const chosen = review.options[position]?.value ?? null;
   const [typed, setTyped] = useState("");
 
   return (
@@ -30,9 +37,9 @@ export function ValueChoices({ review, isOff, send, reasonField }: Props) {
                     type="radio"
                     name={id}
                     className="size-5 shrink-0"
-                    checked={chosen === option.value}
+                    checked={position === index}
                     onChange={() => {
-                      setChosen(option.value);
+                      setPosition(index);
                     }}
                   />
                 )}

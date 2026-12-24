@@ -50,7 +50,7 @@ export function DataTable({ title, columns, rows }: Props) {
                   data-label={columns[index]}
                   className="flex justify-between gap-4 py-1 before:shrink-0 before:text-slate-600 before:content-[attr(data-label)] sm:table-cell sm:py-2 sm:pr-4 sm:before:content-none"
                 >
-                  <span className="min-w-0 text-right break-words sm:text-left">
+                  <span className="min-w-0 text-right break-words whitespace-pre-wrap sm:text-left">
                     {cell}
                   </span>
                 </td>

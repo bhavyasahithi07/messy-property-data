@@ -139,6 +139,19 @@ test("a house shows its values, and its history with who and why", async () => {
   screen.getByRole("table", { name: "Format fixes" });
 });
 
+test("a removed space is made visible", async () => {
+  const [fix] = house.format_fixes;
+  const spaced = { ...fix, from_value: "Atlanta ", to_value: "Atlanta" };
+  stubApi({
+    "GET /api/houses/28": [
+      () => Response.json({ ...house, format_fixes: [spaced] }),
+    ],
+  });
+  openApp("/houses/28");
+  const table = await screen.findByRole("table", { name: "Format fixes" });
+  expect(table.textContent).toContain('"Atlanta "Atlanta');
+});
+
 test("a house with an open question links to the review", async () => {
   stubApi({
     "GET /api/houses/28": [
