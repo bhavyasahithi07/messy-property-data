@@ -1,0 +1,16 @@
+record_id,address,city,state,zip,property_type,beds,baths,sqft,year_built,lot_sqft,list_price,arv_estimate,repair_estimate,rent_estimate_monthly,days_listed,status,source,listed_date
+U01,100 Cedar St,Austin,TX,78701,Single Family,3,2,1500,1990,6000,300000,400000,30000,2000,12,Active,Zillow,17/11/2026
+U02,100 Cedar Street,Austin,TX,78701,Single Family,3,2,1500,1990,6000,310000,400000,30000,2000,5,New,county_records,10/7/2026
+U03,22 Elm Ave Unit A,Dallas,TX,75201,Townhouse,2,1.5,1100,2005,2000,220000,280000,15000,1700,3,New,Partner Feed,25/05/2026
+U04,22 Elm Avenue # A,Dallas,TX,,Townhouse,2,1.5,1100,2005,2000,220000,280000,15000,1700,9,Active,Agent Listing,2026-06-01
+U05,22 Elm Ave Unit B,Dallas,TX,75201,Townhouse,2,1.5,1100,2005,2000,225000,280000,15000,1700,7,Active,Legacy System,24/3/2026
+,,,,,,,,,,,,,,,,,,
+U06,,Dallas,TX,75201,Duplex,4,2,2000,1980,5000,200000,300000,20000,1900,4,New,Zillow,2026-02-01
+U07,Oak St,Dallas,TX,75201,Duplex,4,2,2000,1980,5000,200000,300000,20000,1900,4,New,LEGACY,2026-02-02
+U08,5 Palm Dr,Miami,FL,33101,Single Family,8,9.5,9000,2015,40000,"$12,000,000.0",15000000,0,40000,0,New,Partner Feed,2026-03-01
+U09,40 Lake Rd,Dallas,TX,75201,Single Family,3,2,1600,1995,7000,250000,330000,25000,1800,20,Active,manual entry,2026-04-01
+U10,40 Lake Road,Dallas,TX,75201,Single Family,3,2,1600,2019,7000,250000,330000,25000,1800,21,Active,county_records,2026-04-02
+U11,7 Main St,Springfield,IL,62701,Duplex,4,2,2100,1970,5500,180000,240000,18000,1500,30,Pending,Partner Feed,2026-05-01
+U12,7 Main St,Springfield,MO,65801,Duplex,4,2,2100,1970,5500,180000,240000,18000,1500,30,Pending,agent spreadsheet,2026-05-01
+U13,"9 River Rd, Unit 3",Cañon City,CO,81212,Townhouse,2,2,"1,800 sqft",1999,3000,"$250,000",320000,12000,1650,2,"""Active""",Zillow,2026-06-10
+U14,11 River Rd,CAÑON CITY,CO,81212,Townhouse,,2,1400,1999,3000,230000,300000,12000,1600,2,Active,manual entry,2026-06-11
