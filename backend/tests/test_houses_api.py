@@ -200,3 +200,58 @@ def test_search_does_not_change_the_export_counts(
 ) -> None:
     send(database, {})
     assert list_houses(client, search="nowhere")["export"]["ready"] == 1
+
+
+# Filter
+
+
+def test_filters_of_the_messy_file(client: TestClient, database: Engine) -> None:
+    send_messy(database)
+    totals = {
+        status: list_houses(client, status=status)["total"]
+        for status in ("complete", "has gaps", "needs review", "rejected")
+    }
+    assert totals == {
+        "complete": 68,
+        "has gaps": 37,
+        "needs review": 15,
+        "rejected": 0,
+    }
+
+
+def test_filter_and_search_work_together(client: TestClient, database: Engine) -> None:
+    send(
+        database,
+        {"address": "1 Oak St", "list_price": "12"},
+        {"address": "2 Oak St"},
+        {"address": "3 Elm St", "list_price": "12"},
+    )
+    found = addresses(client, status="needs review", search="oak")
+    assert found == ["1 Oak St, Dallas, TX"]
+
+
+def test_a_rejected_house_moves_to_its_own_filter(
+    client: TestClient, database: Engine
+) -> None:
+    send(database, {"list_price": "12"})
+    review_id = client.get("/api/reviews").json()["reviews"][0]["id"]
+    client.post(
+        f"/api/reviews/{review_id}/answer", json={"decision": "reject", "name": "Sam"}
+    )
+    assert len(addresses(client, status="rejected")) == 1
+    assert addresses(client, status="needs review") == []
+
+
+def test_needs_review_is_any_open_question(
+    client: TestClient, database: Engine
+) -> None:
+    # A settled house keeps its status while a new row waits, as decision 16 says.
+    send(database, {})
+    send(database, {"source": "Legacy", "year_built": "2019"})
+    assert len(addresses(client, status="needs review")) == 1
+    assert len(addresses(client, status="complete")) == 1
+
+
+def test_an_unknown_filter_is_refused(client: TestClient) -> None:
+    response = client.get("/api/houses", params={"status": "sold"})
+    assert (response.status_code, response.json()["code"]) == (422, "invalid_input")

@@ -6,7 +6,13 @@ from sqlalchemy import Engine
 
 from app.errors import ApiError
 from app.export import ExportCounts, count_export, write_export
-from app.house_reports import HouseList, HouseReport, list_houses, read_house
+from app.house_reports import (
+    HouseList,
+    HouseReport,
+    StatusFilter,
+    list_houses,
+    read_house,
+)
 from app.imports_api import LARGEST_ID
 from app.typed_text import tidy_typed
 
@@ -19,11 +25,13 @@ class HousesOut(HouseList):
 
 @router.get("")
 def show_houses(
-    request: Request, search: Annotated[str, Query(max_length=200)] = ""
+    request: Request,
+    search: Annotated[str, Query(max_length=200)] = "",
+    status: StatusFilter | None = None,
 ) -> HousesOut:
     engine: Engine = request.app.state.engine
     with engine.connect() as connection:
-        found = list_houses(connection, tidy_typed(search))
+        found = list_houses(connection, tidy_typed(search), status)
         export = count_export(connection)
     return HousesOut(total=found.total, houses=found.houses, export=export)
 

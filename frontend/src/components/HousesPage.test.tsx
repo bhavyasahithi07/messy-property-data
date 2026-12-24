@@ -60,6 +60,30 @@ test("searches by address or city, and keeps the search in the address", async (
   expect(screen.queryByText(/Showing the first/)).toBeNull();
 });
 
+test("filters by status, together with the search", async () => {
+  stubApi({
+    "GET /api/houses?search=oak": [() => Response.json(houseList)],
+    "GET /api/houses?search=oak&status=needs+review": [
+      () => Response.json({ ...houseList, total: 2 }),
+    ],
+  });
+  openApp("/houses?search=oak");
+  await screen.findByRole("table", { name: "120 houses" });
+  const filter = screen.getByLabelText<HTMLSelectElement>("Show");
+  expect([...filter.options].map((option) => option.text)).toEqual([
+    "All houses",
+    "Complete",
+    "Has gaps",
+    "Needs review",
+    "Rejected",
+  ]);
+  fireEvent.change(filter, { target: { value: "needs review" } });
+  await screen.findByRole("table", { name: "2 houses" });
+  // All houses are one choice away again.
+  fireEvent.change(filter, { target: { value: "" } });
+  await screen.findByRole("table", { name: "120 houses" });
+});
+
 test("a search survives a refresh, and says when nothing matches", async () => {
   stubApi({
     "GET /api/houses?search=nowhere": [
@@ -67,7 +91,9 @@ test("a search survives a refresh, and says when nothing matches", async () => {
     ],
   });
   openApp("/houses?search=nowhere");
-  await screen.findByText("No houses match. Try fewer or other words.");
+  await screen.findByText(
+    "No houses match. Try other words or another filter.",
+  );
   const input = screen.getByLabelText<HTMLInputElement>(
     "Search by address or city",
   );

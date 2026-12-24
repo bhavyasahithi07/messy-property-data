@@ -3,6 +3,14 @@ import { useSearchParams } from "react-router";
 import { plainButton, textInput } from "../styles";
 import { HouseResults } from "./HouseResults";
 
+const FILTERS = [
+  { value: "", label: "All houses" },
+  { value: "complete", label: "Complete" },
+  { value: "has gaps", label: "Has gaps" },
+  { value: "needs review", label: "Needs review" },
+  { value: "rejected", label: "Rejected" },
+];
+
 export function HousesPage() {
   // In the address, so a refresh or a shared link keeps it.
   const [params, setParams] = useSearchParams();
@@ -43,6 +51,25 @@ export function HousesPage() {
           </button>
         </div>
       </form>
+      <div>
+        <label htmlFor="house-status" className="font-medium">
+          Show
+        </label>
+        <select
+          id="house-status"
+          value={params.get("status") ?? ""}
+          onChange={(event) => {
+            change("status", event.target.value);
+          }}
+          className={`mt-1 block sm:max-w-60 ${textInput}`}
+        >
+          {FILTERS.map((filter) => (
+            <option key={filter.value} value={filter.value}>
+              {filter.label}
+            </option>
+          ))}
+        </select>
+      </div>
       <HouseResults query={params.toString()} />
     </div>
   );

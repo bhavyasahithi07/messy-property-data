@@ -2,7 +2,7 @@
 
 from collections.abc import Sequence
 from datetime import datetime
-from typing import Any, cast
+from typing import Any, Literal, cast
 
 from pydantic import BaseModel
 from sqlalchemy import ColumnElement, Connection, Row, func, literal, or_, select
@@ -15,6 +15,8 @@ from app.saved_houses import column_name, to_value
 from app.tables import Change, Import, Property, RawRow, Review
 
 HOUSES_SHOWN = 100
+
+type StatusFilter = Literal["complete", "has gaps", "needs review", "rejected"]
 # The page groups these, so the important changes come first.
 FORMAT_RULES = (FixRule.FORMAT, FixRule.CITY_SPELLING, FixRule.SOURCE_NAME)
 
@@ -105,8 +107,21 @@ def matches(search: str) -> list[ColumnElement[bool]]:
     ]
 
 
-def list_houses(connection: Connection, search: str = "") -> HouseList:
+def has_status(status: StatusFilter) -> ColumnElement[bool]:
+    if status == "needs review":
+        # Any open question, so this agrees with "15 houses need you".
+        return Property.id.in_(
+            select(Review.property_id).where(Review.decision.is_(None))
+        )
+    return Property.status == status
+
+
+def list_houses(
+    connection: Connection, search: str = "", status: StatusFilter | None = None
+) -> HouseList:
     wanted = matches(search)
+    if status:
+        wanted.append(has_status(status))
     open_questions = (
         select(func.count(Review.id))
         .where(Review.property_id == Property.id, Review.decision.is_(None))

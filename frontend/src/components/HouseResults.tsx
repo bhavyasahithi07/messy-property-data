@@ -19,7 +19,7 @@ export function HouseResults({ query }: { query: string }) {
   const { total, houses } = state.data;
   if (total === 0) {
     return query ? (
-      <p>No houses match. Try fewer or other words.</p>
+      <p>No houses match. Try other words or another filter.</p>
     ) : (
       <p>No houses yet. Upload a CSV on the report page first.</p>
     );
