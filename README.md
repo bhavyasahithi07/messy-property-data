@@ -152,4 +152,3 @@ One page: [AI_LOG.md](AI_LOG.md). Facts for each phase: [docs/ai-log.md](docs/ai
 | [Phases 3 to 5](ai-history/5-phases-3-to-5.md) | Building import, report, review and export, then the README and logs |
 | [Diagrams](ai-history/6-diagrams.md) | Drawing the system design pictures in the README |
 | [Local test](ai-history/7-local-test.md) | Running the app on my laptop so I could test it myself |
-| [Final edits](ai-history/8-final-edits.md) | Lowering the row limit and finishing the logs |
