@@ -40,14 +40,14 @@ function toApiError(status: number, body: unknown): ApiError {
   return new ApiError(parsed.data.message, parsed.data.request_id, canRetry);
 }
 
-export async function getJson<T>(
+async function send<T>(
   path: string,
   schema: z.ZodType<T>,
-  signal: AbortSignal,
+  init: RequestInit,
 ): Promise<T> {
   let response: Response;
   try {
-    response = await fetch(path, { signal });
+    response = await fetch(path, init);
   } catch {
     throw new ApiError(
       "The app can't be reached. Check your connection and try again.",
@@ -70,4 +70,22 @@ export async function getJson<T>(
     );
   }
   return parsed.data;
+}
+
+export function getJson<T>(
+  path: string,
+  schema: z.ZodType<T>,
+  signal: AbortSignal,
+): Promise<T> {
+  return send(path, schema, { signal });
+}
+
+export function postFile<T>(
+  path: string,
+  schema: z.ZodType<T>,
+  file: File,
+): Promise<T> {
+  const body = new FormData();
+  body.append("file", file);
+  return send(path, schema, { method: "POST", body });
 }

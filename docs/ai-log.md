@@ -41,3 +41,27 @@ How the results were checked:
 - **Row order:** shuffling the rows gives the same houses.
 - **Unseen file:** Claude wrote the file and its expected results before the first run. All 12 tests passed on that run.
 - **Every step:** ruff, mypy, pytest, eslint, prettier, tsc and vitest passed before each commit.
+
+## Phase 3: Import and report
+23 December 2026. Claude showed the table and API designs first, and Bhavya approved and changed them before any code. For each step, tests were written and seen failing before the code.
+
+| Step | Commit | Cases Bhavya added | Backend tests after |
+|---|---|---|---|
+| Waiting rows | `8aa5ae4` | 1 | 400 |
+| 3.1 Tables and migration | `e2727fa` | 6 | 441 |
+| 3.2 Import service | `a6fadaf` | - | 509 |
+| 3.3 Known rows and later files | `11586ed`, `63dd8fb` | 8 | 568 |
+| 3.4 File checks | `765b44d` | 9 | 652 |
+| 3.5 APIs | `76961f9` | 2 | 682 |
+| 3.6 Report screen | the commit with this note | 2 | 683, and 28 frontend |
+
+What was caught, and by whom:
+- **Bhavya** asked which count the 2019 row in the unseen file goes into. It was counted as merged although nobody had decided that. "Waiting" was added.
+- **Claude** found that the same file uploaded a year later would not be recognised, because four future dates become real dates. The comparison now uses the text as written.
+- **Claude** found two mistakes in its own matching of rows to buildings when reading the code again, after all tests had passed.
+- **A test** showed that a Postgres error copied an uploaded row into the log. It no longer does.
+
+How the results were checked:
+- **Live site:** the messy file gave 187 rows, 120 houses, 15 for review and 57%. The same file again gave 0 new and 187 known.
+- **All or nothing:** a crash and a lost connection were forced at each save step, and nothing was saved. In the Docker container, a browser refreshed the page during three uploads, and no import was half saved.
+- **Screen:** checked in Chrome at 360 px and 1280 px wide, in the Docker container.

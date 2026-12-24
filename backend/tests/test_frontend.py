@@ -15,7 +15,7 @@ def client(engine: Engine, tmp_path: Path) -> TestClient:
     return TestClient(create_app(engine, frontend_dist=tmp_path))
 
 
-@pytest.mark.parametrize("path", ["/", "/review", "/houses/12"])
+@pytest.mark.parametrize("path", ["/", "/imports/12", "/review", "/houses/12"])
 def test_refreshing_any_page_loads_the_app(client: TestClient, path: str) -> None:
     response = client.get(path)
     assert response.status_code == 200

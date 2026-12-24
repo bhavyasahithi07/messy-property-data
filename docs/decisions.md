@@ -170,6 +170,11 @@ Added in step 2.3:
 **20. The report is the first screen. The live site starts empty and has a "Clear demo data" button.** Clearing needs `CLEAR` typed.
 - Why: known rows are skipped, so without a reset a second evaluator would only see "0 new".
 - Cost: anyone with the link can clear the site.
+- Added in steps 3.5 and 3.6:
+  - **"Need you" is counted live,** in total and from the shown file. The other numbers stay as they were on the day of the import.
+  - **"Fixed automatically" counts repaired values only.** The history has more lines, because it also records newer listings and unusable values left blank. For the challenge file on 23 December 2026 that is 440 fixes and 42 other lines, 482 in all.
+  - **At most three imports run or wait at once.** The next one is told to try again, so the health check and other pages always answer.
+  - **Times** are shown in the viewer's own time zone, with its name. The day used to judge future dates is the day in UTC.
 
 ## Smaller defaults
 - State must be a US code or full state name. Anything else counts as missing.
