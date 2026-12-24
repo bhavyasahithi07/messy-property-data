@@ -4,7 +4,8 @@ For a manager whose listings come from five sources that disagree. Upload a mess
 
 - **Live app:** https://messy-property-data.onrender.com (no login; the first visit can take a minute while it wakes up)
 - **Track:** 3, Messy Property Data
-- **Video walkthrough:** coming soon
+- **Started:** 23 December 2026, 1:09 pm CST
+- **Videos:** [full walkthrough with voice and camera](https://www.loom.com/share/9faee2f84eb44cde963f9a4c8168c127) (9:35) and [silent screen demo](https://www.loom.com/share/7c9a8f988b334b3694010cc243734930) (4:09)
 
 ## The problem
 
@@ -21,6 +22,30 @@ A property company gets listings from five sources. The same house appears with 
 To start again, use **Clear demo data** at the bottom of the Report page.
 
 The challenge file gives 187 rows, 120 houses, 15 for review, 57% clean on arrival and 105 houses in the first export.
+
+## Video demo
+
+The [silent screen demo](https://www.loom.com/share/7c9a8f988b334b3694010cc243734930) shows only the app. The [full walkthrough](https://www.loom.com/share/9faee2f84eb44cde963f9a4c8168c127) also explains why and how it was built.
+
+| Step | What you see |
+|---|---|
+| 1. CSV upload | Importing a property CSV file |
+| 2. Invalid data | Uploading a CSV with no price column |
+| 3. API response | The Network tab, with the API call and its HTTP 422 response |
+| 4. Valid CSV upload | Uploading a correctly formatted file |
+| 5. Data processing | The property data, with repeated rows merged |
+| 6. App sections | The Report, Review and Houses pages |
+| 7. Merge | Real property records being merged |
+
+What the demo covers:
+
+- **CSV import:** accepts property files.
+- **Validation:** finds missing required columns and invalid data.
+- **Cleaning:** tidies values that are written in different ways.
+- **Duplicate detection:** finds rows that describe the same house.
+- **Merging:** combines those rows into one record.
+- **Human review:** a person settles the conflicts before those houses are exported.
+- **Change history:** records every change to a house.
 
 ## Key decisions
 

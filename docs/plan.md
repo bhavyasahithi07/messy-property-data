@@ -16,7 +16,7 @@ Time boxes are limits for focused time, not predictions. They total 5 h 45 min w
 - [ ] 6. If time allows (skipped by Bhavya)
 - [ ] 7. Finish (60 min)
 
-Start of the 24 hours: _fill in, the submission asks for it_
+Start of the 24 hours: 23 December 2026, 1:09 pm CST
 
 ## User flow
 Upload, then report, then review, then export.
