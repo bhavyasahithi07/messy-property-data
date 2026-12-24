@@ -6,13 +6,18 @@ from sqlalchemy import Engine
 from app.errors import add_error_handling
 from app.frontend import serve_frontend
 from app.health import router as health_router
+from app.imports_api import router as imports_router
+from app.upload_limit import UploadLimit
 
 
 def create_app(engine: Engine, frontend_dist: Path | None = None) -> FastAPI:
     app = FastAPI(title="Messy property data")
     app.state.engine = engine
+    # Added first, so the error handling is around it.
+    app.add_middleware(UploadLimit)
     add_error_handling(app)
     app.include_router(health_router)
+    app.include_router(imports_router)
     if frontend_dist:
         serve_frontend(app, frontend_dist)
     return app

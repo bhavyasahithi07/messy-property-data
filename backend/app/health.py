@@ -1,4 +1,3 @@
-from http import HTTPStatus
 from typing import Literal
 
 from fastapi import APIRouter, Request
@@ -6,7 +5,7 @@ from pydantic import BaseModel
 from sqlalchemy import Engine, text
 from sqlalchemy.exc import SQLAlchemyError
 
-from app.errors import ApiError
+from app.errors import database_unavailable
 
 router = APIRouter(prefix="/api")
 
@@ -23,9 +22,5 @@ def read_health(request: Request) -> Health:
         with engine.connect() as connection:
             connection.execute(text("SELECT 1"))
     except SQLAlchemyError as error:
-        raise ApiError(
-            HTTPStatus.SERVICE_UNAVAILABLE,
-            "database_unavailable",
-            "The app can't reach its database. Wait a minute and try again.",
-        ) from error
+        raise database_unavailable() from error
     return Health(status="ok", database="connected")

@@ -10,7 +10,7 @@ from collections.abc import Iterator, Sequence
 from dataclasses import dataclass
 from http import HTTPStatus
 
-from app.errors import ApiError
+from app.errors import FILE_TOO_LARGE, ApiError
 from app.rules.config import (
     MAX_CELL_LENGTH,
     MAX_FILE_MB,
@@ -112,8 +112,7 @@ def check_type_and_size(file_name: str, content: bytes) -> None:
     if len(content) > MAX_FILE_MB * 1024 * 1024:
         raise refuse(
             "file_too_large",
-            f"The file is over the {MAX_FILE_MB} MB limit. Split it into smaller "
-            "files and upload each one.",
+            FILE_TOO_LARGE,
             HTTPStatus.REQUEST_ENTITY_TOO_LARGE,
         )
 

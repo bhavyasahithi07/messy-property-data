@@ -89,11 +89,15 @@ def wait_for_turn(connection: Connection) -> None:
     except OperationalError as error:
         if not isinstance(error.orig, LockNotAvailable):
             raise
-        raise ApiError(
-            HTTPStatus.SERVICE_UNAVAILABLE,
-            "import_busy",
-            "Another file is still being imported. Wait a minute and try again.",
-        ) from error
+        raise import_busy() from error
+
+
+def import_busy() -> ApiError:
+    return ApiError(
+        HTTPStatus.SERVICE_UNAVAILABLE,
+        "import_busy",
+        "Another file is still being imported. Wait a minute and try again.",
+    )
 
 
 def load_known(connection: Connection, fingerprints: Iterable[str]) -> set[str]:

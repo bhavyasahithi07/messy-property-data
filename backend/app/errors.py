@@ -7,15 +7,26 @@ from fastapi import FastAPI, Request, Response
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel
+from sqlalchemy.exc import OperationalError
 from starlette.exceptions import HTTPException
+
+from app.rules.config import MAX_FILE_MB
 
 logger = logging.getLogger(__name__)
 
 REQUEST_ID_HEADER = "X-Request-ID"
+FILE_TOO_LARGE = (
+    f"The file is over the {MAX_FILE_MB} MB limit. Split it into smaller files and "
+    "upload each one."
+)
 HTTP_MESSAGES = {
     404: "There is nothing at this address. Check the link and try again.",
     405: "This address doesn't support that action. Refresh the page and try again.",
+    413: FILE_TOO_LARGE,
 }
+HTTP_CODES = {413: "file_too_large"}
+# Postgres uses these when a connection is lost or the server is stopping.
+LOST_CONNECTION_CODES = ("08", "57P")
 
 
 class ErrorBody(BaseModel):
@@ -32,6 +43,14 @@ class ApiError(Exception):
         self.status = status
         self.code = code
         self.message = message
+
+
+def database_unavailable() -> ApiError:
+    return ApiError(
+        HTTPStatus.SERVICE_UNAVAILABLE,
+        "database_unavailable",
+        "The app can't reach its database. Wait a minute and try again.",
+    )
 
 
 def error_response(
@@ -56,8 +75,19 @@ def handle_api_error(request: Request, error: ApiError) -> JSONResponse:
     return error_response(request, error.status, error.code, error.message)
 
 
+def handle_database_error(request: Request, error: OperationalError) -> JSONResponse:
+    code = getattr(error.orig, "sqlstate", None)
+    if code and not code.startswith(LOST_CONNECTION_CODES):
+        # The database answered, so this is our problem and not the connection.
+        raise error
+    unavailable = database_unavailable()
+    unavailable.__cause__ = error
+    return handle_api_error(request, unavailable)
+
+
 def handle_http_error(request: Request, error: HTTPException) -> JSONResponse:
-    code = HTTPStatus(error.status_code).name.lower()
+    status = error.status_code
+    code = HTTP_CODES.get(status, HTTPStatus(status).name.lower())
     logger.warning(
         "%s %s failed: %s request_id=%s",
         request.method,
@@ -125,5 +155,6 @@ async def handle_request(
 def add_error_handling(app: FastAPI) -> None:
     app.middleware("http")(handle_request)
     app.exception_handler(ApiError)(handle_api_error)
+    app.exception_handler(OperationalError)(handle_database_error)
     app.exception_handler(HTTPException)(handle_http_error)
     app.exception_handler(RequestValidationError)(handle_invalid_input)
