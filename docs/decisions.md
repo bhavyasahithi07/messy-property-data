@@ -117,6 +117,9 @@ Added in step 2.3:
   - **Order of the checks:** file type and size, then column names and row count, then the number of cells, then the values. The first problem found is the one reported.
   - **Two columns with the same name**, ignoring capitals, spaces and underscores, refuse the file. The message names both, and neither is picked.
   - **Only UTF-8 is accepted,** with or without Excel's hidden mark. Older Excel files are refused with a message to save as "CSV UTF-8", because guessing the encoding could turn "Cañon City" into another name.
+- **A file can have at most 3,000 rows.** Lowered from 10,000 on 23 December 2026.
+  - Why: on Render's free plan 10,000 rows took 78 seconds, against a goal of 30. 3,000 took 20.
+  - Cost: a larger file must be split. Each part is then checked on its own, for the 30% limit and for the order of its dates (decision 7).
 
 **15. Importing the same file again is allowed, but known rows are skipped.** The report says "0 new, 187 already known". Rows are compared by their tidied contents, not `record_id`.
 - Why: one mechanism covers double clicks, refreshes and re-saved copies. Another partner's file could also start at R0001.

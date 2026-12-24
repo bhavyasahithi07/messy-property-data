@@ -195,7 +195,7 @@ def test_a_capital_file_ending_is_fine() -> None:
 
 
 def test_the_largest_allowed_files_are_read() -> None:
-    file = read(HEADER, *[ROW] * 10_000, "", "")
-    assert len([row for row in file.rows if not row.is_blank]) == 10_000
+    file = read(HEADER, *[ROW] * 3_000, "", "")
+    assert len([row for row in file.rows if not row.is_blank]) == 3_000
     padding = 5 * 1024 * 1024 - len(f"{HEADER},n\n{ROW},".encode())
     assert read_csv("a.csv", f"{HEADER},n\n{ROW},".encode() + b"\n" * padding)

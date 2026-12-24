@@ -3,6 +3,9 @@
 .env.*
 !.env.example
 
+# Server output from local runs
+logs/
+
 # Python
 .venv/
 __pycache__/

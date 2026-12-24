@@ -26,7 +26,7 @@ OPTIONAL_COLUMNS = (
 UNUSED_COLUMNS = ("id",)
 
 MAX_FILE_MB = 5
-MAX_ROWS = 10_000
+MAX_ROWS = 3_000
 # Longer than any real value. Without this, a broken row could crash the import.
 MAX_CELL_LENGTH = 300
 # A file is refused when more than this share of its rows is bad.

@@ -42,7 +42,7 @@ BHAVYA: why was cutting these right for 24 hours?
 ## What broke
 
 - **A full disk:** the C: drive had 0 GB free, so Docker couldn't start containers during phase 1.
-- **Large files:** 10,000 rows took 78 seconds on Render, against a goal of 30. It works, but it's slow.
+- **Large files:** 10,000 rows took 78 seconds on Render, against a goal of 30. I lowered the limit to 3,000, which took 20.
 - **A lost click:** on the live site, an answered card stayed clickable for a moment. A failing test came first, then the fix.
 
 ## Hosting and cost

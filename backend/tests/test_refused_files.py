@@ -83,10 +83,10 @@ REFUSED = {
     ),
     "too many rows": (
         "houses.csv",
-        lambda: "\n".join([HEADER, *[LINE] * 10_001]).encode(),
+        lambda: "\n".join([HEADER, *[LINE] * 3_001]).encode(),
         422,
         "too_many_rows",
-        "The file has 10,001 rows and the limit is 10,000. Split it into smaller "
+        "The file has 3,001 rows and the limit is 3,000. Split it into smaller "
         "files and upload each one.",
     ),
     "empty": (

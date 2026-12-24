@@ -130,7 +130,7 @@ There are 774 backend tests and 60 frontend tests. They cover the cleaning rules
 
 ## Known limits
 
-- **Large files are slow on the free plan.** 187 rows take about 1.5 seconds, 3,000 took 20 and 10,000, the current limit, took 78. Imports run one at a time.
+- **A file can have at most 3,000 rows.** On the free plan, 187 rows take about 1.5 seconds and 3,000 took 20. 10,000 took 78, so larger files must be split. Imports run one at a time.
 - **The free database expires 30 days after it was created on 23 December 2026,** so around 22 January 2027.
 - **No logins.** Anyone with the link can answer reviews or clear the data. Names in the history are typed, not checked.
 - **Typos in street names are not caught.** "5244 Sycamroe St" would be a second house.

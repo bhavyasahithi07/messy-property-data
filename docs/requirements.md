@@ -30,7 +30,7 @@ The rules must also work on a file we have not seen. The reasons behind them are
 7. The database URL is never printed, logged or committed.
 
 ## Input rules
-- `.csv` only, UTF-8, up to 5 MB and 10,000 rows.
+- `.csv` only, UTF-8, up to 5 MB and 3,000 rows.
 - Required columns: `address`, `city`, `state`, `list_price`, `sqft`, `source`.
 - Other missing columns are left blank with a warning. Unknown columns are ignored with a warning.
 
