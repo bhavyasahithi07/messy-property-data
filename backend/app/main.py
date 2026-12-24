@@ -3,6 +3,7 @@ from pathlib import Path
 from fastapi import FastAPI
 from sqlalchemy import Engine
 
+from app.clear_api import router as clear_router
 from app.errors import add_error_handling
 from app.frontend import serve_frontend
 from app.health import router as health_router
@@ -22,6 +23,7 @@ def create_app(engine: Engine, frontend_dist: Path | None = None) -> FastAPI:
     app.include_router(imports_router)
     app.include_router(reviews_router)
     app.include_router(houses_router)
+    app.include_router(clear_router)
     if frontend_dist:
         serve_frontend(app, frontend_dist)
     return app

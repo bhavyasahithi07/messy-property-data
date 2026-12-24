@@ -1,4 +1,4 @@
-import { useParams } from "react-router";
+import { useNavigate, useParams } from "react-router";
 import {
   getImports,
   getReport,
@@ -6,6 +6,7 @@ import {
   type ImportReport,
 } from "../api/imports";
 import { useLoad } from "../useLoad";
+import { ClearPanel } from "./ClearPanel";
 import { ErrorBox } from "./ErrorBox";
 import { LatestReportLink } from "./LatestReportLink";
 import { LoadingBox } from "./LoadingBox";
@@ -27,6 +28,7 @@ async function loadPage(
 /** The import in the address, or the latest one. */
 export function ReportPage() {
   const { importId } = useParams();
+  const navigate = useNavigate();
   const { state, retry } = useLoad(importId ?? "latest", (signal) =>
     loadPage(importId, signal),
   );
@@ -60,6 +62,13 @@ export function ReportPage() {
     <div className="space-y-8">
       <ReportView report={report} />
       <PastImports list={list} shownId={report.id} />
+      <ClearPanel
+        onCleared={() => {
+          // On the front page the address stays the same, so load it again.
+          if (importId) void navigate("/");
+          else retry();
+        }}
+      />
     </div>
   );
 }
