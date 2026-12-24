@@ -19,6 +19,7 @@ export function ReviewPage() {
   const { state, retry } = useLoad("reviews", getReviews);
   const [name, setName] = useReviewerName();
   const [notice, setNotice] = useState<string>();
+  const [answeredIds, setAnsweredIds] = useState<number[]>([]);
 
   if (state.kind === "loading") {
     return <LoadingBox what="the open questions" />;
@@ -27,7 +28,12 @@ export function ReviewPage() {
     return <ErrorBox error={state.error} onRetry={retry} />;
   }
 
-  const queue = state.data;
+  // The list still has a question for a moment after it is answered.
+  const reviews = state.data.reviews.filter(
+    (review) => !answeredIds.includes(review.id),
+  );
+  const answered = state.data.reviews.length - reviews.length;
+  const queue = { total: state.data.total - answered, reviews };
   return (
     <div className="space-y-6">
       <h2 className="text-xl font-semibold">Questions for you</h2>
@@ -39,7 +45,7 @@ export function ReviewPage() {
           {notice}
         </p>
       )}
-      {queue.reviews.length === 0 ? (
+      {queue.total === 0 ? (
         <p>Nothing needs you right now.</p>
       ) : (
         <>
@@ -51,9 +57,10 @@ export function ReviewPage() {
               review={review}
               name={name}
               onRefresh={retry}
-              onAnswered={(answered) => {
+              onAnswered={({ open_questions: left }) => {
+                setAnsweredIds((ids) => [...ids, review.id]);
                 setNotice(
-                  `Saved. ${counted(answered.open_questions, "question", "questions")} left.`,
+                  `Saved. ${counted(left, "question", "questions")} left.`,
                 );
                 retry();
               }}

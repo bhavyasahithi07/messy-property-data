@@ -79,7 +79,7 @@ How the results were checked:
 | Filter | `947ce88` |
 
 How the results were checked:
-- **Tests:** 774 backend and 59 frontend tests pass.
+- **Tests:** 774 backend and 60 frontend tests pass.
 - **Answer key:** 27 of the 30 repeated houses are in the first export, and their ZIP, beds, baths, sqft, year built and price equal the challenge's `properties.csv`. The other 3 wait for a person.
 - **Browser:** in the Docker container, Chrome approved, edited and rejected questions, answered a same-house question, searched, filtered, exported and cleared, at phone and laptop size.
 - **Looking at the screens** showed two problems the tests had missed: a removed space was invisible in the history, and rows with the same price could not be picked separately.

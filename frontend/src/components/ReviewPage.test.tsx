@@ -116,6 +116,23 @@ test("approve sends the chosen value and shows what is left", async () => {
   });
 });
 
+test("an answered card goes away at once, before the list reloads", async () => {
+  const other = { ...blankQuestion, house: { id: 9, address: "9 Elm Ave" } };
+  stubApi({
+    "GET /api/reviews": [queueOf(priceQuestion, other), never],
+    "POST /api/reviews/1/answer": [() => Response.json({ open_questions: 1 })],
+  });
+  openApp("/review");
+  await screen.findByText(priceQuestion.reason);
+  enterName();
+  fireEvent.click(button("Approve $106,000"));
+  await screen.findByText("Saved. 1 question left.");
+  const cards = screen.getAllByRole("article");
+  expect(cards).toHaveLength(1);
+  within(cards[0] as HTMLElement).getByText("9 Elm Ave");
+  screen.getByText("1 open question. Price comes first.");
+});
+
 test("with no value to approve, a person can type one", async () => {
   const message =
     "Price $12 is below the $5,000 minimum. Write a reason to use it anyway.";
