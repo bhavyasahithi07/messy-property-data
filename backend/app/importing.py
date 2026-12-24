@@ -26,9 +26,10 @@ from app.rules.clean_file import (
 from app.rules.fingerprint import find_known, fingerprint, fingerprint_cells
 from app.rules.history import HistoryLine, house_history, row_history
 from app.rules.later import new_reviews
+from app.saved_history import save_lines
 from app.saved_houses import add_houses, load_houses, save_updates
 from app.saved_reviews import RowIds, add_reviews
-from app.tables import Change, Import, RawRow, RowResult
+from app.tables import Import, RawRow, RowResult
 
 # How long an import waits for the one before it.
 LONGEST_WAIT = "30s"
@@ -220,17 +221,4 @@ def save_changes(
         lines += [(house_ids[house.key], line) for line in house_history(house)]
     for update in file.updates:
         lines += [(update.house.id, line) for line in update.history]
-    values = [
-        {
-            "property_id": house_id,
-            "raw_row_id": row_ids[line.row_number] if line.row_number else None,
-            "field": line.field,
-            "from_value": line.from_value,
-            "to_value": line.to_value,
-            "rule": line.rule,
-            "reason": line.reason,
-        }
-        for house_id, line in lines
-    ]
-    if values:
-        connection.execute(insert(Change), values)
+    save_lines(connection, lines, row_ids)

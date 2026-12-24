@@ -24,7 +24,7 @@ from sqlalchemy import (
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
 
-from app.rules.merge import Question, Status
+from app.rules.merge import Question, Rule, Status
 
 
 class RowResult(StrEnum):
@@ -36,6 +36,17 @@ class RowResult(StrEnum):
 
 # The rules give the first three. Only a person can reject a house.
 PROPERTY_STATUSES = (*Status, "rejected")
+
+
+# How a review can end. A later file can answer one too.
+REVIEW_DECISIONS = (
+    "approved",
+    "edited",
+    "rejected",
+    "same house",
+    "different houses",
+    Rule.CLOSED_LATER,
+)
 
 
 def one_of(column: str, words: Iterable[str]) -> str:
@@ -178,6 +189,9 @@ class Review(Base):
         ),
         CheckConstraint(
             "(decision IS NULL) = (decided_at IS NULL)", name="reviews_decided_check"
+        ),
+        CheckConstraint(
+            one_of("decision", REVIEW_DECISIONS), name="reviews_decision_check"
         ),
         Index(
             "reviews_one_open_idx",

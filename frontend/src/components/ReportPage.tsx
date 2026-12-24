@@ -8,6 +8,7 @@ import {
 import { useLoad } from "../useLoad";
 import { ErrorBox } from "./ErrorBox";
 import { LatestReportLink } from "./LatestReportLink";
+import { LoadingBox } from "./LoadingBox";
 import { PastImports } from "./PastImports";
 import { ReportView } from "./ReportView";
 
@@ -31,12 +32,7 @@ export function ReportPage() {
   );
 
   if (state.kind === "loading") {
-    return (
-      <p role="status" className="rounded border border-slate-300 p-4">
-        Loading the report… The first visit can take a minute, while the app
-        wakes up.
-      </p>
-    );
+    return <LoadingBox what="the report" />;
   }
 
   if (state.kind === "error") {

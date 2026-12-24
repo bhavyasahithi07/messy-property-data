@@ -12,6 +12,7 @@ from app.csv_file import refuse
 from app.errors import ApiError
 from app.importing import import_busy, import_csv
 from app.reports import ImportList, ImportReport, read_imports, read_report
+from app.typed_text import tidy_typed
 
 logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/api/imports")
@@ -98,6 +99,5 @@ def today() -> date:
 
 
 def tidy_file_name(name: str) -> str:
-    """Safe to log, store and show. The end is kept, because it has the .csv."""
-    printable = "".join(letter for letter in name if letter.isprintable())
-    return printable[-LONGEST_FILE_NAME:]
+    # The end is kept, because it has the .csv.
+    return tidy_typed(name)[-LONGEST_FILE_NAME:]

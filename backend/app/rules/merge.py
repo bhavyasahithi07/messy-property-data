@@ -129,14 +129,17 @@ def group_by_house(rows: Iterable[CleanRow]) -> dict[HouseKey, list[CleanRow]]:
     return dict(houses)
 
 
-def merge_house(rows: Sequence[CleanRow]) -> House:
-    """Merge rows that share a key. The order they are given in is ignored."""
+def merge_house(rows: Sequence[CleanRow], is_one_house: bool = False) -> House:
+    """Merge rows that share a key. The order they are given in is ignored.
+
+    `is_one_house` means a person has said so, even if the buildings differ.
+    """
     ordered = sorted(rows, key=lambda row: row.origin.number)
     cells = {field: tuple(row.cells[field] for row in ordered) for field in Field}
     names = tuple(row.origin.name for row in ordered)
     key = ordered[0].key
 
-    clash = same_house_review(cells)
+    clash = None if is_one_house else same_house_review(cells)
     if clash:
         waiting = {
             field: waiting_value(field, cells[field], clash.reason) for field in Field
@@ -178,6 +181,18 @@ def same_house_review(cells: dict[Field, tuple[Cell, ...]]) -> Review | None:
         reason=". ".join(reasons),
         cells=tuple(cell for field in clashing for cell in cells[field]),
     )
+
+
+def clashing_rows(row: CleanRow, rows: Iterable[CleanRow]) -> list[CleanRow]:
+    """The rows that can't be the same building as this one."""
+    return [
+        other
+        for other in rows
+        if any(
+            len(distinct([row.cells[field], other.cells[field]])) > 1
+            for field in IDENTITY_FIELDS
+        )
+    ]
 
 
 def value_review(field: Field, cells: tuple[Cell, ...]) -> Review | None:

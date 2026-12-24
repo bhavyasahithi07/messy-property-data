@@ -7,11 +7,18 @@ const errorBodySchema = z.object({
 });
 
 export class ApiError extends Error {
+  readonly code: string | null;
   readonly requestId: string | null;
   readonly canRetry: boolean;
 
-  constructor(message: string, requestId: string | null, canRetry: boolean) {
+  constructor(
+    message: string,
+    requestId: string | null,
+    canRetry: boolean,
+    code: string | null = null,
+  ) {
     super(message);
+    this.code = code;
     this.name = "ApiError";
     this.requestId = requestId;
     this.canRetry = canRetry;
@@ -37,7 +44,8 @@ function toApiError(status: number, body: unknown): ApiError {
       canRetry,
     );
   }
-  return new ApiError(parsed.data.message, parsed.data.request_id, canRetry);
+  const { message, request_id: requestId, code } = parsed.data;
+  return new ApiError(message, requestId, canRetry, code);
 }
 
 async function send<T>(
@@ -78,6 +86,18 @@ export function getJson<T>(
   signal: AbortSignal,
 ): Promise<T> {
   return send(path, schema, { signal });
+}
+
+export function postJson<T>(
+  path: string,
+  schema: z.ZodType<T>,
+  body: unknown,
+): Promise<T> {
+  return send(path, schema, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(body),
+  });
 }
 
 export function postFile<T>(

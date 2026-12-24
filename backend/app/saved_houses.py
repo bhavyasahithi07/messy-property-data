@@ -33,7 +33,9 @@ def column_name(field: Field) -> str:
     return "listing_status" if field == Field.STATUS else field.value
 
 
-def add_houses(connection: Connection, houses: Sequence[House]) -> dict[HouseKey, int]:
+def add_houses(
+    connection: Connection, houses: Sequence[House], building_number: int = 1
+) -> dict[HouseKey, int]:
     if not houses:
         return {}
     ids = connection.scalars(
@@ -44,6 +46,7 @@ def add_houses(connection: Connection, houses: Sequence[House]) -> dict[HouseKey
                 "unit": house.key.unit,
                 "city": house.key.city,
                 "state": house.key.state,
+                "building_number": building_number,
                 "status": house.status,
                 **{
                     column_name(field): value.value
@@ -103,29 +106,35 @@ def to_value(value: Value | int | None) -> Value | None:
     return Decimal(value) if isinstance(value, int) else value
 
 
+def set_values(
+    connection: Connection,
+    houses: Sequence[tuple[int, str, dict[Field, Value | None]]],
+) -> None:
+    """Save the id, new status and every value of each house."""
+    if not houses:
+        return
+    connection.execute(
+        update(Property).where(Property.id == bindparam("house_id")),
+        [
+            {
+                "house_id": house_id,
+                "status": status,
+                **{column_name(field): value for field, value in values.items()},
+            }
+            for house_id, status, values in houses
+        ],
+    )
+
+
 def save_updates(
     connection: Connection, updates: Sequence[HouseUpdate], row_ids: RowIds
 ) -> None:
     changed = [
-        item
+        (item.house.id, item.status, item.values)
         for item in updates
         if (item.values, item.status) != (item.house.values, item.house.status)
     ]
-    if changed:
-        connection.execute(
-            update(Property).where(Property.id == bindparam("house_id")),
-            [
-                {
-                    "house_id": item.house.id,
-                    "status": item.status,
-                    **{
-                        column_name(field): value
-                        for field, value in item.values.items()
-                    },
-                }
-                for item in changed
-            ],
-        )
+    set_values(connection, changed)
     reviews = [(item.house.id, r) for item in updates for r in item.changed_reviews]
     add_reviews(connection, [pair for pair in reviews if pair[1].id is None], row_ids)
     extend_reviews(connection, [r for _, r in reviews if r.id is not None], row_ids)

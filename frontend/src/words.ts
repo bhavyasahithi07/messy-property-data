@@ -37,6 +37,20 @@ export function formatNumber(value: number): string {
   return value.toLocaleString("en-US");
 }
 
+const MONEY = new Set([
+  "list_price",
+  "arv_estimate",
+  "repair_estimate",
+  "rent_estimate_monthly",
+]);
+const PLAIN = new Set(["zip", "year_built", "listed_date"]);
+
+export function formatValue(field: string, value: string): string {
+  const number = Number(value);
+  if (PLAIN.has(field) || Number.isNaN(number)) return value;
+  return `${MONEY.has(field) ? "$" : ""}${formatNumber(number)}`;
+}
+
 /** "1 row" or "2 rows". */
 export function counted(value: number, one: string, many: string): string {
   return `${formatNumber(value)} ${value === 1 ? one : many}`;
