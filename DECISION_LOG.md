@@ -4,7 +4,7 @@ The five that matter most. All 20, with reasons, are in [docs/decisions.md](docs
 
 ## The user and the problem, in my own words
 
-BHAVYA: two or three sentences. Who is this for, and what does success look like for them?
+This is for a manager at a property company that gets listings from five sources. The same house appears with different prices, so nobody trusts the numbers. Success is one screen that shows what arrived, what was fixed and what needs a decision, with a reason for every change.
 
 ## Five decisions I made
 
@@ -21,10 +21,8 @@ BHAVYA: two or three sentences. Who is this for, and what does success look like
    **Options:** refuse a repeated file, or replace the first import.
    **Why:** one rule covers double clicks, refreshes and re-saved copies. A bad file is refused whole, so it can't damage good data.
 5. **Decision (hosting):** one Docker container and Postgres on Render's free plan.
-   **Options:** BHAVYA: which other hosts did you consider?
-   **Why:** one address serves the page and the API, and the database keeps data through a redeploy. BHAVYA: add why you chose Render.
-
-BHAVYA: change any "why" that isn't how you would say it.
+   **Options:** separate hosts for the page, the API and the database.
+   **Why:** Render builds my Dockerfile straight from GitHub, hosts the app and Postgres in one place, and gives a public link for free. That meant less setup.
 
 ## Assumptions
 
@@ -37,7 +35,7 @@ BHAVYA: change any "why" that isn't how you would say it.
 - Catching typos in street names, and asking about a new price in a later file. Both were planned as "if time allows".
 - Logins, AI matching and undoing a finished import. They were out of scope from the start.
 
-BHAVYA: why was cutting these right for 24 hours?
+With 24 hours, the full path from upload to export had to work first. Nothing in that path depends on the two I cut. The cost is that a typo in a street name makes a second house, and a new price in a later file is counted but not asked about. The README lists both.
 
 ## What broke
 
@@ -47,10 +45,12 @@ BHAVYA: why was cutting these right for 24 hours?
 
 ## Hosting and cost
 
-Render's free plan: $0 a month, with 0.1 CPU for the app and 1 GB of storage for Postgres. The app sleeps after 15 idle minutes, and the free database expires after 30 days.
+Render's free plan: $0 a month, with 0.1 CPU for the app and 1 GB of storage for Postgres. The app sleeps after 15 idle minutes, and the free database expires after 30 days. Large files are slow. That is fine for a demo, but I would pay for a bigger plan for real users.
 
 **With 1,000 people tomorrow, imports break first.** They run one at a time, and only three can run or wait at once. The rest are asked to try again.
 
 ## If I had one more week
 
-BHAVYA: choose three, in order, and say why. Facts to choose from: logins, faster large imports, reviews for price changes in later files, and catching typos in street names.
+1. **Reviews for price changes in later files.** Prices change all the time, and today the saved one stays until someone notices.
+2. **Catching typos in street names.** Today one house can appear twice.
+3. **Logins.** Anyone with the link can answer reviews or clear the data, and the names in the history aren't checked.

@@ -4,11 +4,11 @@ For a manager whose listings come from five sources that disagree. Upload a mess
 
 - **Live app:** https://messy-property-data.onrender.com (no login; the first visit can take a minute while it wakes up)
 - **Track:** 3, Messy Property Data
-- **Video walkthrough:** BHAVYA: add the link
+- **Video walkthrough:** coming soon
 
 ## The problem
 
-BHAVYA: two or three sentences in your own words.
+A property company gets listings from five sources. The same house appears with different prices, so nobody trusts the numbers. A manager should see on one screen what arrived, what was fixed and what needs a decision.
 
 ## What it does
 
@@ -149,4 +149,7 @@ One page: [AI_LOG.md](AI_LOG.md). Facts for each phase: [docs/ai-log.md](docs/ai
 | [Planning](ai-history/2-planning.md) | Turning the brief into requirements, decisions and a plan |
 | [Phase 1](ai-history/3-phase-1.md) | Getting an empty app live on Render |
 | [Phase 2](ai-history/4-phase-2.md) | Building and checking the cleaning rules |
-| BHAVYA: export and add | Phases 3 to 5 and finishing: import, report, review, export |
+| [Phases 3 to 5](ai-history/5-phases-3-to-5.md) | Building import, report, review and export, then the README and logs |
+| [Diagrams](ai-history/6-diagrams.md) | Drawing the system design pictures in the README |
+| [Local test](ai-history/7-local-test.md) | Running the app on my laptop so I could test it myself |
+| [Final edits](ai-history/8-final-edits.md) | Lowering the row limit and finishing the logs |

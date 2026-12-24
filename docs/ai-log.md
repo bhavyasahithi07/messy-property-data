@@ -14,6 +14,10 @@ The full conversations, exported from the sessions Claude Code saved on Bhavya's
 | [Planning](../ai-history/2-planning.md) | Requirements, decisions and plan |
 | [Phase 1](../ai-history/3-phase-1.md) | Empty app live |
 | [Phase 2](../ai-history/4-phase-2.md) | Cleaning rules, and checking them again before phase 3 |
+| [Phases 3 to 5](../ai-history/5-phases-3-to-5.md) | Building import, report, review and export, then the README and logs |
+| [Diagrams](../ai-history/6-diagrams.md) | Drawing the system design pictures in the README |
+| [Local test](../ai-history/7-local-test.md) | Running the app on Bhavya's laptop for a test by hand |
+| [Final edits](../ai-history/8-final-edits.md) | Lowering the row limit and finishing the logs |
 
 Each file has Bhavya's messages, Claude's replies, and the commands with their output. The top of each file says what was left out.
 
