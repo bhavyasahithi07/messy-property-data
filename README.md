@@ -40,6 +40,50 @@ One page: [DECISION_LOG.md](DECISION_LOG.md). All of them: [docs/decisions.md](d
 | Database | Postgres 17. Migrations run when the app starts |
 | Hosting | One Docker container and Postgres on Render's free plan, $0 a month |
 
+## System design
+
+Each picture has its source file beside it in [docs/diagrams/](docs/diagrams/).
+
+### The whole system
+
+![A React page in the browser sends requests to FastAPI, which runs in one Docker container on Render. FastAPI serves the built page, reads from Postgres, and calls the import and review steps. Those steps call the cleaning rules and save to Postgres.](docs/diagrams/architecture.png)
+
+One container on Render serves both the page and the API, so there is only one thing to deploy.
+The cleaning rules never touch the database, so they can be tested on their own.
+Imports and review answers save through one path, and each is a single transaction.
+
+### Upload a CSV and see the report
+
+![The page posts the CSV to FastAPI. FastAPI checks the file and the rules clean each row. In one transaction it takes a lock, finds rows it already has, matches rows to houses and saves everything. The page then asks for the report and shows it.](docs/diagrams/upload-sequence.png)
+
+The file is checked and cleaned before anything is saved, so a broken file changes nothing.
+The lock makes imports take turns, and rows we already have are skipped.
+If any step fails, the whole transaction is undone.
+
+### Answer a review, then export
+
+![The page loads the open questions and posts an answer. In one transaction FastAPI takes a lock, reads the question, asks the rules for the house's new status and saves the answer with its history. The page then downloads the ready houses as clean-houses.csv.](docs/diagrams/review-export-sequence.png)
+
+This shows a "Which value is right?" question being approved or edited.
+The answer, the house and the history line are saved together, or not at all.
+The export holds only houses that are ready, so unanswered questions never leak into it.
+
+### The five tables
+
+![Five tables. An import has many raw rows. A raw row is about one property, or none if it was rejected. A property has many reviews and many changes. A change can name the raw row its new value came from.](docs/diagrams/data-model.png)
+
+`properties` holds one clean record per house, and `raw_rows` keeps every new row exactly as it arrived.
+`reviews` holds the questions and answers, and `changes` is the history of each house.
+The database itself blocks a repeated row, a repeated house and a second open question about the same thing.
+
+### Tech stack
+
+![In the browser: TypeScript, React 19, Tailwind CSS and Zod. On Render: one Docker container with Python 3.13, FastAPI, SQLAlchemy, Pydantic and Alembic, next to PostgreSQL 17. For building and checking: Vite, Vitest, ESLint, Prettier, pytest, Ruff and mypy.](docs/diagrams/tech-stack.png)
+
+The blue line is the path of a request, from the page to the database.
+Alembic brings the tables up to date each time the app starts.
+The bottom row builds and checks the code, and none of it runs in the live app.
+
 ## Run it
 
 You need Git, Docker, Python 3.13 and Node 26. Run these from the project folder.
