@@ -2,6 +2,7 @@ import type { House, HouseList } from "../api/houses";
 
 export const houseList: HouseList = {
   total: 120,
+  export: { ready: 105, left_out: 15 },
   houses: [
     {
       id: 28,

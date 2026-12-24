@@ -62,11 +62,14 @@ class HouseReport(BaseModel):
     format_fixes: list[HistoryEntry]
 
 
+def street_line(house: Row[Any]) -> str:
+    return f"{house.street} Unit {house.unit}" if house.unit else str(house.street)
+
+
 def address_line(house: Row[Any]) -> str:
-    street = f"{house.street} Unit {house.unit}" if house.unit else house.street
     number = house.building_number
     building = f" (building {number})" if number > 1 else ""
-    return f"{street}, {house.city}, {house.state}{building}"
+    return f"{street_line(house)}, {house.city}, {house.state}{building}"
 
 
 def value_text(house: Row[Any], field: Field) -> str | None:

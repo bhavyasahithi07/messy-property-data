@@ -48,14 +48,9 @@ function toApiError(status: number, body: unknown): ApiError {
   return new ApiError(message, requestId, canRetry, code);
 }
 
-async function send<T>(
-  path: string,
-  schema: z.ZodType<T>,
-  init: RequestInit,
-): Promise<T> {
-  let response: Response;
+async function reach(path: string, init?: RequestInit): Promise<Response> {
   try {
-    response = await fetch(path, init);
+    return await fetch(path, init);
   } catch {
     throw new ApiError(
       "The app can't be reached. Check your connection and try again.",
@@ -63,7 +58,22 @@ async function send<T>(
       true,
     );
   }
+}
 
+export async function getFile(path: string): Promise<Blob> {
+  const response = await reach(path);
+  if (!response.ok) {
+    throw toApiError(response.status, await readJson(response));
+  }
+  return response.blob();
+}
+
+async function send<T>(
+  path: string,
+  schema: z.ZodType<T>,
+  init: RequestInit,
+): Promise<T> {
+  const response = await reach(path, init);
   const body = await readJson(response);
   if (!response.ok) {
     throw toApiError(response.status, body);

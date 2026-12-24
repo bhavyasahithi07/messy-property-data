@@ -30,7 +30,14 @@ test("lists houses with their values and status", async () => {
 
 test("says when there are no houses", async () => {
   stubApi({
-    "GET /api/houses": [() => Response.json({ total: 0, houses: [] })],
+    "GET /api/houses": [
+      () =>
+        Response.json({
+          total: 0,
+          houses: [],
+          export: { ready: 0, left_out: 0 },
+        }),
+    ],
   });
   openApp("/houses");
   await screen.findByText(/No houses yet/);

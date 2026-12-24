@@ -4,6 +4,7 @@ import { useLoad } from "../useLoad";
 import { counted, formatNumber, valueOrBlank } from "../words";
 import { DataTable } from "./DataTable";
 import { ErrorBox } from "./ErrorBox";
+import { ExportPanel } from "./ExportPanel";
 import { LoadingBox } from "./LoadingBox";
 import { StatusBadge } from "./StatusBadge";
 
@@ -20,7 +21,8 @@ export function HousesPage() {
     return <p>No houses yet. Upload a CSV on the report page first.</p>;
   }
   return (
-    <div className="space-y-4">
+    <div className="space-y-6">
+      <ExportPanel counts={state.data.export} />
       <DataTable
         title={counted(total, "house", "houses")}
         columns={["Address", "Status", "Price", "Sqft", "Beds", "Baths"]}

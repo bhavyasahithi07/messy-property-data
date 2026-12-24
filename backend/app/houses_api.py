@@ -1,21 +1,41 @@
 from http import HTTPStatus
 from typing import Annotated
 
-from fastapi import APIRouter, Path, Request
+from fastapi import APIRouter, Path, Request, Response
 from sqlalchemy import Engine
 
 from app.errors import ApiError
+from app.export import ExportCounts, count_export, write_export
 from app.house_reports import HouseList, HouseReport, list_houses, read_house
 from app.imports_api import LARGEST_ID
 
 router = APIRouter(prefix="/api/houses")
 
 
+class HousesOut(HouseList):
+    export: ExportCounts
+
+
 @router.get("")
-def show_houses(request: Request) -> HouseList:
+def show_houses(request: Request) -> HousesOut:
     engine: Engine = request.app.state.engine
     with engine.connect() as connection:
-        return list_houses(connection)
+        found = list_houses(connection)
+        export = count_export(connection)
+    return HousesOut(total=found.total, houses=found.houses, export=export)
+
+
+# Before "/{house_id}", which would take "export.csv" for a number.
+@router.get("/export.csv")
+def export_houses(request: Request) -> Response:
+    engine: Engine = request.app.state.engine
+    with engine.connect() as connection:
+        content = write_export(connection)
+    return Response(
+        content,
+        media_type="text/csv; charset=utf-8",
+        headers={"Content-Disposition": 'attachment; filename="clean-houses.csv"'},
+    )
 
 
 @router.get("/{house_id}")

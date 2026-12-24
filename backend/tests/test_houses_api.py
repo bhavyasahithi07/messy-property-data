@@ -42,7 +42,7 @@ def open_house(client: TestClient) -> dict[str, Any]:
 
 
 def test_no_houses(client: TestClient) -> None:
-    assert list_houses(client) == {"total": 0, "houses": []}
+    assert (list_houses(client)["total"], list_houses(client)["houses"]) == (0, [])
 
 
 def test_the_messy_file_lists_100_of_120_houses(

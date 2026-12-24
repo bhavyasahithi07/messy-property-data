@@ -1,10 +1,11 @@
 import { z } from "zod";
-import { getJson } from "./client";
+import { getFile, getJson } from "./client";
 
 const count = z.number().int();
 
 const listSchema = z.object({
   total: count,
+  export: z.object({ ready: count, left_out: count }),
   houses: z.array(
     z.object({
       id: count,
@@ -50,6 +51,10 @@ export type HistoryEntry = z.infer<typeof historySchema>;
 
 export function getHouses(signal: AbortSignal): Promise<HouseList> {
   return getJson("/api/houses", listSchema, signal);
+}
+
+export function getExport(): Promise<Blob> {
+  return getFile("/api/houses/export.csv");
 }
 
 export function getHouse(id: string, signal: AbortSignal): Promise<House> {
