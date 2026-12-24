@@ -8,6 +8,7 @@ const COLUMN_NAMES: Record<string, string> = {
   rent_estimate_monthly: "rent",
   lot_sqft: "lot size",
   record_id: "record ID",
+  status: "listing status",
 };
 
 const RULE_NAMES: Record<string, string> = {
@@ -49,6 +50,19 @@ export function formatValue(field: string, value: string): string {
   const number = Number(value);
   if (PLAIN.has(field) || Number.isNaN(number)) return value;
   return `${MONEY.has(field) ? "$" : ""}${formatNumber(number)}`;
+}
+
+/** For a value of one house. History can hold several values as one text. */
+export function valueOrBlank(field: string, value: string | null): string {
+  return value === null ? "blank" : formatValue(field, value);
+}
+
+const STATUS_NAMES: Record<string, string> = {
+  "waiting for review": "Needs review",
+};
+
+export function statusName(status: string): string {
+  return STATUS_NAMES[status] ?? capitalize(status);
 }
 
 /** "1 row" or "2 rows". */

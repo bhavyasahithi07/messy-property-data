@@ -3,6 +3,7 @@ import { NavLink } from "react-router";
 const PAGES = [
   { to: "/", label: "Report" },
   { to: "/review", label: "Review" },
+  { to: "/houses", label: "Houses" },
 ];
 
 export function NavBar() {

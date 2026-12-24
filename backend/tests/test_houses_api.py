@@ -1,0 +1,147 @@
+from typing import Any
+
+import pytest
+from fastapi.testclient import TestClient
+from helpers import DATA, GOOD_ROW, IMPORT_DATE, to_csv
+from sqlalchemy import Engine
+
+from app.importing import import_csv
+from app.main import create_app
+
+
+@pytest.fixture
+def client(database: Engine) -> TestClient:
+    return TestClient(create_app(database))
+
+
+def send(database: Engine, *changes: dict[str, str]) -> None:
+    rows = [{**GOOD_ROW, **change} for change in changes]
+    import_csv(database, "file.csv", to_csv(rows), IMPORT_DATE)
+
+
+def send_messy(database: Engine) -> None:
+    content = (DATA / "messy-properties.csv").read_bytes()
+    import_csv(database, "messy.csv", content, IMPORT_DATE)
+
+
+def list_houses(client: TestClient, **params: str) -> dict[str, Any]:
+    response = client.get("/api/houses", params=params)
+    assert response.status_code == 200
+    body: dict[str, Any] = response.json()
+    return body
+
+
+def open_house(client: TestClient) -> dict[str, Any]:
+    """The first house in the list."""
+    house_id = list_houses(client)["houses"][0]["id"]
+    body: dict[str, Any] = client.get(f"/api/houses/{house_id}").json()
+    return body
+
+
+# The list
+
+
+def test_no_houses(client: TestClient) -> None:
+    assert list_houses(client) == {"total": 0, "houses": []}
+
+
+def test_the_messy_file_lists_100_of_120_houses(
+    client: TestClient, database: Engine
+) -> None:
+    send_messy(database)
+    body = list_houses(client)
+    assert (body["total"], len(body["houses"])) == (120, 100)
+
+
+def test_a_house_in_the_list(client: TestClient, database: Engine) -> None:
+    send(database, {"address": "12 Oak St # a", "zip": "", "list_price": "12"})
+    [house] = list_houses(client)["houses"]
+    house.pop("id")
+    assert house == {
+        "address": "12 Oak St Unit A, Dallas, TX",
+        "status": "waiting for review",
+        "open_questions": 1,
+        "list_price": None,
+        "sqft": "1500",
+        "beds": "3",
+        "baths": "2",
+    }
+
+
+# One house
+
+
+def test_a_house_shows_its_values_and_blanks(
+    client: TestClient, database: Engine
+) -> None:
+    send(database, {"zip": "", "list_price": "12"})
+    house = open_house(client)
+    values = {item["field"]: item["value"] for item in house["values"]}
+    assert (values["sqft"], values["listed_date"]) == ("1500", "2026-05-01")
+    assert (values["status"], values["list_price"]) == ("Active", None)
+    # The price is waiting for a person, so it isn't called missing.
+    assert house["missing_fields"] == ["zip"]
+    assert (house["status"], house["open_questions"]) == ("waiting for review", 1)
+
+
+def test_history_says_who_what_and_why(client: TestClient, database: Engine) -> None:
+    send(
+        database,
+        {"record_id": "A", "zip": "", "list_price": "12", "city": "DALLAS "},
+        {"record_id": "B", "source": "LEGACY", "list_price": "13"},
+    )
+    review_id = client.get("/api/reviews").json()["reviews"][0]["id"]
+    client.post(
+        f"/api/reviews/{review_id}/answer",
+        json={"decision": "edit", "name": "Sam", "value": "210000"},
+    )
+
+    house = open_house(client)
+    person, filled = house["history"]
+    for line in (person, filled):
+        assert line.pop("changed_at")
+    # The newest is first.
+    assert person == {
+        "field": "list_price",
+        "from_value": "12 (A), 13 (B)",
+        "to_value": "210000",
+        "who": "Sam",
+        "is_person": True,
+        "reason": "Typed by hand",
+        "row": None,
+        "file_name": None,
+    }
+    assert filled == {
+        "field": "zip",
+        "from_value": None,
+        "to_value": "75236",
+        "who": "filled from another row",
+        "is_person": False,
+        "reason": "Taken from B. Not usable: A (blank)",
+        "row": "B",
+        "file_name": "file.csv",
+    }
+    fixes = {(line["field"], line["from_value"]) for line in house["format_fixes"]}
+    assert fixes == {("city", "DALLAS "), ("source", "LEGACY")}
+
+
+def test_a_learned_date_is_not_hidden_with_the_format_fixes(
+    client: TestClient, database: Engine
+) -> None:
+    clear = [
+        {"address": f"9{day} Elm St", "listed_date": f"5/{day}/2026"}
+        for day in (20, 21, 22)
+    ]
+    send(database, {"address": "1 Elm St", "listed_date": "6/7/2026"}, *clear)
+    house = open_house(client)
+    assert [line["field"] for line in house["history"]] == ["listed_date"]
+    assert house["format_fixes"] == []
+
+
+@pytest.mark.parametrize("number", [0, 999])
+def test_a_house_that_does_not_exist(client: TestClient, number: int) -> None:
+    response = client.get(f"/api/houses/{number}")
+    assert (response.status_code, response.json()["code"]) == (404, "house_not_found")
+    assert response.json()["message"] == (
+        "This house doesn't exist. It may have been cleared. Go back to the list."
+    )

@@ -6,6 +6,7 @@ from fastapi import APIRouter, Path, Request
 from pydantic import AfterValidator, BaseModel, Field
 from sqlalchemy import Connection, Engine, Row, case, func, select
 
+from app.house_reports import address_line
 from app.imports_api import LARGEST_ID
 from app.reviewing import Decision, PersonAnswer, answer_review
 from app.rules.address import HouseKey
@@ -64,13 +65,6 @@ class AnswerIn(BaseModel):
 
 class AnswerOut(BaseModel):
     open_questions: int
-
-
-def address_line(house: Row[Any]) -> str:
-    street = f"{house.street} Unit {house.unit}" if house.unit else house.street
-    number = house.building_number
-    building = f" (building {number})" if number > 1 else ""
-    return f"{street}, {house.city}, {house.state}{building}"
 
 
 @router.get("")

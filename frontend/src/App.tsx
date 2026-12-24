@@ -1,4 +1,6 @@
 import { Link, Route, Routes, useLocation } from "react-router";
+import { HousePage } from "./components/HousePage";
+import { HousesPage } from "./components/HousesPage";
 import { NavBar } from "./components/NavBar";
 import { NotFound } from "./components/NotFound";
 import { ReportPage } from "./components/ReportPage";
@@ -29,6 +31,8 @@ export function App() {
           <Route path="/" element={<ReportPage />} />
           <Route path="/imports/:importId" element={<ReportPage />} />
           <Route path="/review" element={<ReviewPage />} />
+          <Route path="/houses" element={<HousesPage />} />
+          <Route path="/houses/:houseId" element={<HousePage />} />
           <Route path="*" element={<NotFound />} />
         </Routes>
       </main>
