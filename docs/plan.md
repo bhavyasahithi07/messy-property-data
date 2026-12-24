@@ -13,7 +13,7 @@ Time boxes are limits for focused time, not predictions. They total 5 h 45 min w
 - [x] 3. Import and report (75 min)
 - [x] 4. Review and history (75 min)
 - [x] 5. Export and clear (30 min)
-- [ ] 6. If time allows
+- [ ] 6. If time allows (skipped by Bhavya)
 - [ ] 7. Finish (60 min)
 
 Start of the 24 hours: _fill in, the submission asks for it_

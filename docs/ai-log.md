@@ -10,10 +10,10 @@ The full conversations, exported from the sessions Claude Code saved on Bhavya's
 
 | Session, 23 December 2026 | What it covers |
 |---|---|
-| [Project creation](ai-history/1-project-creation.md) | Adding skills and project instructions |
-| [Planning](ai-history/2-planning.md) | Requirements, decisions and plan |
-| [Phase 1](ai-history/3-phase-1.md) | Empty app live |
-| [Phase 2](ai-history/4-phase-2.md) | Cleaning rules, and checking them again before phase 3 |
+| [Project creation](../ai-history/1-project-creation.md) | Adding skills and project instructions |
+| [Planning](../ai-history/2-planning.md) | Requirements, decisions and plan |
+| [Phase 1](../ai-history/3-phase-1.md) | Empty app live |
+| [Phase 2](../ai-history/4-phase-2.md) | Cleaning rules, and checking them again before phase 3 |
 
 Each file has Bhavya's messages, Claude's replies, and the commands with their output. The top of each file says what was left out.
 
